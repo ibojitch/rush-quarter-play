@@ -103,11 +103,18 @@ button{font:inherit;cursor:pointer;color:var(--cream);border:1px solid var(--out
     --ui-right: calc(env(safe-area-inset-right, 0px) + var(--touch-gutter));
     --ui-top: calc(env(safe-area-inset-top, 0px) + var(--touch-gutter));
     --ui-bottom: calc(env(safe-area-inset-bottom, 0px) + var(--touch-gutter));
-    --ui-text: clamp(.8125rem, 3.45vmin, 1rem);
-    --ui-small: clamp(.75rem, 3.05vmin, .875rem);
-    --action-size: clamp(4.25rem, 20vmin, 5.75rem);
-    --stick-size: clamp(7rem, 34vmin, 9rem);
-    --field-feedback-size: clamp(1rem, 4.2vmin, 1.3rem);
+    /* Keep gameplay touches away from the Android back/home gesture zones.
+       Safe-area insets protect cutouts; the additional gutter protects thumbs. */
+    --play-side: clamp(1.375rem,6.3vmin,2.25rem);
+    --play-left: calc(env(safe-area-inset-left,0px) + var(--play-side));
+    --play-right: calc(env(safe-area-inset-right,0px) + var(--play-side));
+    --play-bottom: calc(env(safe-area-inset-bottom,0px) + clamp(1.5rem,7.5vmin,2.5rem));
+    --play-width: calc(100vw - var(--play-left) - var(--play-right));
+    --ui-text: clamp(.9375rem,4.2vmin,1.125rem);
+    --ui-small: clamp(.8125rem,3.45vmin,1rem);
+    --action-size: min(clamp(4.625rem,23.5vmin,6.5rem),calc(var(--play-width) * .28));
+    --stick-size: min(clamp(7rem,35vmin,9.5rem),calc(var(--play-width) * .39));
+    --field-feedback-size: clamp(1.125rem,4.8vmin,1.45rem);
   }
   .top-hud {
     position:absolute; z-index:1; pointer-events:none;
@@ -122,10 +129,10 @@ button{font:inherit;cursor:pointer;color:var(--cream);border:1px solid var(--out
   .brand .series {font-size:var(--ui-small); letter-spacing:.075em;}
   .hud nav {gap:.26rem; padding:0; background:none; border:0; box-shadow:none; font-size:var(--ui-text);}
   .hud button, #bgm-toggle, #rematch {
-    min-inline-size:2.75rem; min-block-size:2.75rem;
+    min-inline-size:3rem; min-block-size:3rem;
     padding:.35rem .46rem; line-height:1.2; white-space:nowrap;
   }
-  #bgm-menu {min-inline-size:2.75rem;}
+  #bgm-menu {min-inline-size:3rem;}
   #bgm-menu .bgm-menu-label {display:none;}
   .top-hud .vitals {
     position:static; grid-template-columns:repeat(2,minmax(0,1fr));
@@ -139,6 +146,8 @@ button{font:inherit;cursor:pointer;color:var(--cream);border:1px solid var(--out
   }
   .stage-route {flex-wrap:wrap; gap:.28rem; max-width:100%;}
   .stage-route>* {padding:.29rem .44rem;}
+  .top-hud:has(#boss-vitals:not([hidden])) #zone-subtitle,
+  .top-hud:has(#boss-vitals:not([hidden])) #enemy-count {display:none;}
   .top-hud #wart-status {padding:.27rem .52rem;}
   .top-hud #boss-vitals {
     position:static; justify-self:start; transform:none; width:min(100%,30rem); padding:.38rem .55rem;
@@ -146,24 +155,24 @@ button{font:inherit;cursor:pointer;color:var(--cream);border:1px solid var(--out
   #boss-vitals .boss-title {font-size:var(--ui-text); line-height:1.2; flex-wrap:wrap;}
   #boss-vitals .boss-title #boss-phase {font-size:var(--ui-small);}
   #boss-vitals .track {height:.52rem;}
-  .input-deck {left:var(--ui-left); bottom:var(--ui-bottom); gap:.16rem;}
+  .input-deck {left:var(--play-left); bottom:var(--play-bottom); gap:.16rem;}
   #stick {width:var(--stick-size); height:var(--stick-size);}
   #knob {width:40%; height:40%;}
   .stick-label {font-size:var(--ui-small);}
   .actions {
-    right:var(--ui-right); bottom:var(--ui-bottom);
+    right:var(--play-right); bottom:var(--play-bottom);
     gap:clamp(.4rem,1.85vmin,.7rem); padding:0;
   }
   .actions button {
     width:var(--action-size); height:var(--action-size);
-    font-size:clamp(.9375rem,4.15vmin,1.125rem); line-height:1.13;
+    font-size:clamp(1.0625rem,4.75vmin,1.375rem); line-height:1.13;
   }
   .actions small {font-size:var(--ui-small); margin-top:.1em;}
   .actions #attack small, .actions #guard .key-hint {display:none;}
   .hint {display:none;}
   .battle-notice {
     top:max(38%,14.8rem); width:max-content; max-width:calc(100% - var(--ui-left) - var(--ui-right));
-    white-space:normal; font-size:clamp(.9375rem,4vmin,1.125rem); line-height:1.25;
+    white-space:normal; font-size:clamp(1rem,4.35vmin,1.25rem); line-height:1.25;
   }
   #bgm-panel, #debug-panel {
     right:var(--ui-right); top:calc(var(--ui-top) + 3rem);
@@ -189,11 +198,11 @@ button{font:inherit;cursor:pointer;color:var(--cream);border:1px solid var(--out
     --ui-left: calc(env(safe-area-inset-left, 0px) + var(--touch-gutter));
     --ui-right: calc(env(safe-area-inset-right, 0px) + var(--touch-gutter));
     --ui-bottom: calc(env(safe-area-inset-bottom, 0px) + var(--touch-gutter));
-    --action-size: clamp(4rem,18.5vmin,5.25rem);
-    --stick-size: clamp(6.25rem,30vmin,8rem);
+    --action-size: clamp(4.5rem,21.5vmin,5.75rem);
+    --stick-size: clamp(6.5rem,31vmin,8.5rem);
   }
   .top-hud .brand .series, .top-hud .brand p {display:none;}
-  .actions {right:var(--ui-right); bottom:var(--ui-bottom); grid-template-columns:repeat(3,auto);}
+  .actions {right:var(--play-right,var(--ui-right)); bottom:var(--play-bottom,var(--ui-bottom)); grid-template-columns:repeat(3,auto);}
   .actions #dash {grid-area:1 / 1;} .actions #guard {grid-area:1 / 2;} .actions #attack {grid-area:1 / 3;}
   .battle-notice {top:51%; }
   #stage-banner {top:45%;}
