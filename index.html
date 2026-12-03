@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>イボ次元ラッシュ / Phase 5</title><link rel="icon" href="data:,"><link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./cutin.css">
+<script type="importmap">{"imports":{"three":"./vendor/package/build/three.module.js","three/addons/":"./vendor/package/examples/jsm/"}}</script>
+</head><body>
+<main id="game" aria-label="イボ次元ラッシュ">
+  <div id="stage" aria-label="3D練習フィールド"></div>
+  <header class="hud">
+    <div class="brand"><div class="series">BOJIGEN <span>QUARTER</span></div><h1>イボ次元ラッシュ</h1><p>第1ステージ <b>黒鉄の門</b></p></div>
+    <nav aria-label="ゲーム設定"><button id="bgm-menu" type="button" aria-expanded="false" aria-controls="bgm-panel" aria-label="音量設定"><span aria-hidden="true">♪</span><span class="bgm-menu-label"> BGM</span></button><button id="debug" type="button" aria-pressed="false" title="F2で切替">デバッグ</button><button id="reset" type="button" title="Rでリセット">リセット</button></nav>
+  </header>
+  <section id="bgm-panel" hidden aria-label="音量設定">
+    <div class="bgm-row"><b>BGM</b><span id="bgm-status" aria-live="polite"></span><button id="bgm-toggle" type="button" aria-label="BGM" aria-pressed="true">ON</button></div>
+    <label class="bgm-volume" for="bgm-volume">音量 <output for="bgm-volume" id="bgm-value">45%</output></label>
+    <input id="bgm-volume" type="range" min="0" max="100" value="45">
+    <label class="bgm-volume se-volume" for="se-volume">効果音 (SE) <output for="se-volume" id="se-value">50%</output></label>
+    <input id="se-volume" type="range" min="0" max="100" value="50">
+  </section>
+  <audio id="bgm-audio" preload="none" loop src="./assets/ibojitch_kirejitch_theme.mp3"></audio>
+  <section class="vitals" aria-label="戦闘の体力">
+    <div class="vital player"><div><b>いぼじっち</b><span id="php">100 / 100</span></div><div class="track" id="phbar" role="progressbar" aria-label="いぼじっちのHP"><i></i></div></div>
+    <div id="vital-foe" class="vital foe" hidden><div><b id="enemy-name">量産型</b><span id="ehp">100 / 100</span></div><div class="track" id="ehbar" role="progressbar" aria-label="敵のHP"><i></i></div></div>
+  </section>
+  <div class="stage-route"><b id="zone-label">START</b><span id="zone-subtitle">出撃路</span><span id="enemy-count">↑ AREA 1</span></div>
+  <section id="boss-vitals" hidden aria-label="ボスの体力"><div class="boss-title"><b>黒鉄重装機 モノリス</b><span id="boss-phase">PHASE 01</span><span id="boss-hp">500 / 500</span></div><div id="boss-hp-bar" class="track" role="progressbar" aria-valuemin="0" aria-label="ボスHP"><i></i></div></section>
+  <aside id="stage-banner" role="status" hidden><span id="banner-title">WARNING</span><small id="banner-sub">大型ユニット接近</small></aside><p id="wart-status">● イボあり</p>
+  <div class="chips" aria-label="キャラクター"><span><i></i> いぼじっち</span><span><i></i> きれじっち</span></div>
+  <div id="startup" role="status"><b>戦闘エリアを準備中</b><span>キャラクターを読み込んでいます…</span></div>
+  <section id="debug-panel" hidden aria-label="デバッグ計測値">
+    <div class="debug-title">PHASE 05 / DEBUG</div>
+    <div class="dev-row"><select id="debug-zone" aria-label="移動先エリア"></select><button id="debug-jump" type="button">移動</button></div>
+    <div class="dev-row"><input id="boss-hp-input" type="number" min="0" max="500" value="250" aria-label="ボスHP"><button id="boss-set-hp" type="button">HP設定</button></div>
+    <div class="dev-grid"><button data-boss-action="Punch" type="button">パンチ</button><button data-boss-action="SpinAttack" type="button">回転</button><button data-boss-action="GroundSlam" type="button">叩きつけ</button><button data-boss-action="Charge" type="button">突進</button><button data-boss-action="Enrage" type="button">第二形態</button><button data-boss-action="Stagger" type="button">崩れ</button><button data-boss-action="Overheat" type="button">過熱</button></div>
+    <button id="finisher-preview" type="button">フィニッシュ演出だけ再生</button><pre id="debug-summary"></pre>
+  </section>
+  <div class="input-deck"><div id="stick" aria-label="移動スティック"><div id="knob"></div></div><span class="stick-label">MOVE</span></div>
+  <div id="battle-notice" class="battle-notice" role="status" aria-live="polite"></div>
+  <section id="result" hidden aria-live="polite"><b id="result-text"></b><button id="rematch" type="button">ステージ再挑戦</button></section>
+  <div class="actions" aria-label="戦闘操作"><button id="dash" type="button" aria-label="ハゲダッシュ：押して溜め、離して発動" disabled><b id="dash-label">ダッシュ</b><small>押して離す</small></button><button id="guard" type="button" disabled><b>ガード</b><small>K · 長押し</small></button><button id="attack" type="button" disabled><b>攻撃</b><small>J</small></button></div>
+  <div class="hint">WASD / 矢印キー <span>｜</span> J 攻撃 / K ガード / Space ダッシュ</div>
+</main><script type="module" src="./src/main.mjs"></script>
+</body></html>

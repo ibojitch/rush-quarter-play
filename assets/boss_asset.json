@@ -1,0 +1,285 @@
+{
+  "asset": "boss_robot.glb",
+  "triangles": 7576,
+  "bones": 18,
+  "materials": 7,
+  "textures": 0,
+  "glbBytes": 1066900,
+  "neutralHeight": 6.573725938796997,
+  "artScale": 1.2173566338334854,
+  "neutralMinZBlender": 0.0,
+  "neutralMaxZBeforeScale": 5.400000095367432,
+  "meshes": 1,
+  "sockets": {
+    "Eye": {
+      "joint": "Head",
+      "authoringPosition": [
+        0,
+        -1.32,
+        3.27
+      ]
+    },
+    "Chest": {
+      "joint": "Torso",
+      "authoringPosition": [
+        0,
+        -0.997,
+        2.4
+      ]
+    },
+    "Fist_L": {
+      "joint": "Fist.L",
+      "authoringPosition": [
+        2.0,
+        -0.805,
+        1.27
+      ]
+    },
+    "Fist_R": {
+      "joint": "Fist.R",
+      "authoringPosition": [
+        -2.0,
+        -0.805,
+        1.27
+      ]
+    },
+    "Foot_L": {
+      "joint": "Foot.L",
+      "authoringPosition": [
+        0.82,
+        -0.56,
+        0.085
+      ]
+    },
+    "Foot_R": {
+      "joint": "Foot.R",
+      "authoringPosition": [
+        -0.82,
+        -0.56,
+        0.085
+      ]
+    },
+    "GroundImpact": {
+      "joint": "Root",
+      "authoringPosition": [
+        0,
+        -1.44,
+        0.025
+      ]
+    },
+    "Smoke_L": {
+      "joint": "Torso",
+      "authoringPosition": [
+        0.793,
+        0.905,
+        4.94
+      ]
+    },
+    "Smoke_R": {
+      "joint": "Torso",
+      "authoringPosition": [
+        -0.793,
+        0.905,
+        4.94
+      ]
+    }
+  },
+  "clips": {
+    "Idle": {
+      "duration": 2.0,
+      "fps": 30,
+      "frames": [
+        1,
+        61
+      ],
+      "loop": true,
+      "phases": {},
+      "damage": null
+    },
+    "Walk": {
+      "duration": 1.2,
+      "fps": 30,
+      "frames": [
+        1,
+        37
+      ],
+      "loop": true,
+      "phases": {},
+      "damage": null
+    },
+    "Punch": {
+      "duration": 1.2,
+      "fps": 30,
+      "frames": [
+        1,
+        37
+      ],
+      "loop": false,
+      "phases": {
+        "anticipation": [
+          0,
+          0.5
+        ],
+        "active": [
+          0.5,
+          0.6
+        ],
+        "recovery": [
+          0.6,
+          1.2
+        ]
+      },
+      "damage": [
+        0.5,
+        0.6
+      ]
+    },
+    "SpinAttack": {
+      "duration": 1.5,
+      "fps": 30,
+      "frames": [
+        1,
+        46
+      ],
+      "loop": false,
+      "phases": {
+        "anticipation": [
+          0,
+          0.4666666666666667
+        ],
+        "active": [
+          0.4666666666666667,
+          1.1
+        ],
+        "recovery": [
+          1.1,
+          1.5
+        ]
+      },
+      "damage": [
+        0.4666666666666667,
+        1.1
+      ]
+    },
+    "GroundSlam": {
+      "duration": 1.8,
+      "fps": 30,
+      "frames": [
+        1,
+        55
+      ],
+      "loop": false,
+      "phases": {
+        "anticipation": [
+          0,
+          0.9333333333333333
+        ],
+        "active": [
+          0.9333333333333333,
+          0.9333333333333333
+        ],
+        "recovery": [
+          0.9333333333333333,
+          1.8
+        ]
+      },
+      "damage": [
+        0.9333333333333333,
+        0.9333333333333333
+      ]
+    },
+    "Charge": {
+      "duration": 1.2,
+      "fps": 30,
+      "frames": [
+        1,
+        37
+      ],
+      "loop": false,
+      "phases": {
+        "anticipation": [
+          0,
+          0.4666666666666667
+        ],
+        "active": [
+          0.4666666666666667,
+          0.9
+        ],
+        "recovery": [
+          0.9,
+          1.2
+        ]
+      },
+      "damage": [
+        0.4666666666666667,
+        0.9
+      ]
+    },
+    "Guard": {
+      "duration": 1.0,
+      "fps": 30,
+      "frames": [
+        1,
+        31
+      ],
+      "loop": true,
+      "phases": {},
+      "damage": null
+    },
+    "Hit": {
+      "duration": 0.3,
+      "fps": 30,
+      "frames": [
+        1,
+        10
+      ],
+      "loop": false,
+      "phases": {},
+      "damage": null
+    },
+    "Stagger": {
+      "duration": 1.5,
+      "fps": 30,
+      "frames": [
+        1,
+        46
+      ],
+      "loop": false,
+      "phases": {},
+      "damage": null
+    },
+    "Overheat": {
+      "duration": 2.0,
+      "fps": 30,
+      "frames": [
+        1,
+        61
+      ],
+      "loop": true,
+      "phases": {},
+      "damage": null
+    },
+    "Enrage": {
+      "duration": 2.0,
+      "fps": 30,
+      "frames": [
+        1,
+        61
+      ],
+      "loop": false,
+      "phases": {},
+      "damage": null
+    },
+    "Defeat": {
+      "duration": 2.0,
+      "fps": 30,
+      "frames": [
+        1,
+        61
+      ],
+      "loop": false,
+      "phases": {},
+      "damage": null
+    }
+  }
+}

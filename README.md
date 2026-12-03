@@ -1,0 +1,28 @@
+# イボ次元ラッシュ / Phase 5
+
+ブラウザで遊ぶ：https://ibojitch.github.io/rush-quarter-play/
+
+PC：WASD／矢印キーで移動、Jで攻撃、Kでガード、Spaceを押して離すとダッシュ。
+スマートフォン：画面のスティックとボタンで操作。音は最初の操作で再生します。
+
+このリポジトリはプレイ用の配信ファイルのみを収録しています。
+Three.jsのライセンスは [vendor/package/LICENSE](vendor/package/LICENSE) を参照してください。
+
+## 素材（Kenney / CC0 1.0）
+
+Kenney公式の [Impact Sounds 1.0](https://kenney.nl/assets/impact-sounds) と [Sci-fi Sounds 1.0](https://kenney.nl/assets/sci-fi-sounds)。両ZIPの同梱 License.txt を確認済み。[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) の素材です。配布元のZIPと照合し、選んだ10ファイルだけを `assets/se/` に収録しました。元のOggはリネームのみで、バイト列は変更していません。
+
+| 用途 | ゲーム内ファイル | パック／元のファイル名（各ZIPの Audio/） |
+| --- | --- | --- |
+| 通常攻撃の空振り | `swing.ogg` | Sci-fi Sounds / `thrusterFire_001.ogg` |
+| 通常攻撃の命中 | `hit.ogg` | Impact Sounds / `impactPunch_medium_002.ogg` |
+| ダッシュ攻撃の命中 | `dash-hit.ogg` | Impact Sounds / `impactPunch_heavy_001.ogg` |
+| プレイヤー被弾 | `hurt.ogg` | Impact Sounds / `impactSoft_heavy_001.ogg` |
+| 通常ガード | `guard.ogg` | Impact Sounds / `impactPlate_medium_002.ogg` |
+| ハゲダッシュ | `dash.ogg` | Sci-fi Sounds / `spaceEngineSmall_001.ogg` |
+| イボ再生 | `warts.ogg` | Sci-fi Sounds / `slime_000.ogg` |
+| キレビーム発動 | `beam-start.ogg` | Sci-fi Sounds / `laserRetro_002.ogg` |
+| 木箱破壊 | `box.ogg` | Impact Sounds / `impactWood_heavy_002.ogg` |
+| ロボット撃破 | `robot.ogg` | Sci-fi Sounds / `explosionCrunch_001.ogg` |
+
+ジャストガード（上昇するベル）、ビーム照射中（シームレスなハム音）、戦闘クリア（上昇する短いファンファーレ）、ゲームオーバー（下降音）はWeb Audio用にゲーム内で合成します。この4音に外部音源はありません。個別の素材が取得・デコードできなかった場合も、同じ操作を妨げない短い合成音に切り替えます。
