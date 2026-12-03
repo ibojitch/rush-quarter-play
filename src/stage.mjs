@@ -1,7 +1,9 @@
 // Campaign ownership: gates, waves, healing and presentation. Combat rules
 // never inspect a zone number or a game map name.
-export function createStage({cfg,spec,makeBattle,drill=false}){
+import {createHealing} from './healing.mjs';
+export function createStage({cfg,spec,makeBattle,drill=false,random=Math.random}){
   const battle=makeBattle(cfg);
+  const healing=createHealing(cfg.healing,{random});
   const bounds=cfg.world.bounds;
   let mode,index,current,introTime,defeatTime,cleared,healed,started,version;
   const unlocked=()=>Object.assign(bounds,spec.bounds);
@@ -31,7 +33,10 @@ export function createStage({cfg,spec,makeBattle,drill=false}){
     if(debug)startAt(current.enter+.14);
     if(current.kind==='rest'){
       battle.replaceEnemies([],{scenario:'stage'});
-      battle.player.hp=battle.player.maxHP;healed=true;
+      if(!healed){
+        battle.healPlayer(battle.player.maxHP,{kind:'station'});
+        healed=true;
+      }
       mode='travel';return;
     }
     lock(current);
@@ -43,12 +48,18 @@ export function createStage({cfg,spec,makeBattle,drill=false}){
     mode='travel';index=-1;current=null;introTime=defeatTime=0;cleared=0;healed=false;started=false;version=(version??0)+1;
     unlocked();cfg.enemies=[];cfg.scenario='stage';
     battle.reset();
+    healing.reset();
     if(drill)enterZone(spec.zones.findIndex(z=>z.kind==='boss'),true);
   }
   function step(input,dt){
     if(!started)started=true;
     if(!['travel','fight'].includes(mode)||battle.outcome==='defeat')return;
     battle.step(input,dt);
+    healing.ingest(battle.events,battle.player);
+    if(battle.outcome!=='defeat'&&!battle.finisherPending&&!battle.inEnrage){
+      const reachable=(from,item)=>battle.collisions.within(item)&&!battle.collisions.barriers(from,item,.001).length;
+      healing.collect(battle.player,reachable,battle.healPlayer);
+    }
     if(battle.outcome==='defeat'){mode='gameover';version++;return;}
     if(mode==='fight'){
       if(battle.finisherPending){mode='finisher';version++;return;}
@@ -88,7 +99,7 @@ export function createStage({cfg,spec,makeBattle,drill=false}){
       mode==='finisher'||(mode==='fight'&&boss)?'boss':
       ['defeat','clear','gameover'].includes(mode)?'silent':'normal';
     return {mode,index,zone:current,zoneId:current?.id??'start',next,cleared,healed,started,version,introTime,defeatTime,music,
-      remaining:battle.living,boss,canAdvance:mode==='travel',inputLocked:!['travel','fight'].includes(mode)||boss?.state==='Enrage'};
+      remaining:battle.living,boss,items:healing.items(),stationState:boss?'inactive':healed?'used':'ready',canAdvance:mode==='travel',inputLocked:!['travel','fight'].includes(mode)||boss?.state==='Enrage'};
   }
   reset();
   return {battle,reset,step,advancePresentation,completeFinisher,jump,snapshot};

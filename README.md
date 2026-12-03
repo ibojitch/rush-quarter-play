@@ -1,4 +1,4 @@
-# イボ次元ラッシュ / Phase 5
+# キレ次元ラッシュ / Phase 5
 
 ブラウザで遊ぶ：https://ibojitch.github.io/rush-quarter-play/
 

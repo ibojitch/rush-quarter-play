@@ -24,6 +24,7 @@ export const cues={
   bossPhase:{synth:true,level:.45,pitch:1,priority:8,gap:.18},
   bossBurst:{synth:true,level:.36,pitch:1,priority:6,gap:.09},
   bossFinal:{synth:true,level:.49,pitch:1,priority:8,gap:.15},
+  heal:{synth:true,level:.43,pitch:1,priority:7,gap:.10},
   win:{synth:true,level:.55,pitch:1,priority:10,gap:.3},
   lose:{synth:true,level:.47,pitch:1,priority:10,gap:.3}
 };
@@ -37,6 +38,7 @@ export function cueFor(e){
     case 'dash':return e.variant==='super'?'superDash':'dash';
     case 'beam':return e.variant==='super'?'superBeam':'beam';
     case 'just': case 'warts':return e.type;
+    case 'heal':return 'heal';
     case 'box-break':return 'box';
     case 'robot-down':return 'robot';
     case 'victory':return String(e.actorId??'').startsWith('boss')?null:'win';
@@ -45,6 +47,7 @@ export function cueFor(e){
   }
 }
 const tones={
+  heal:[[0,.11,659.25],[.055,.14,880],[.11,.19,1318.51]],
   bossAlert:[[0,.14,233.08],[.17,.17,311.13],[.33,.20,233.08]],
   bossBoot:[[0,.14,130.81],[.11,.20,196],[.23,.28,261.63]],
   bossPhase:[[0,.14,146.83],[.12,.18,220],[.25,.32,293.66]],

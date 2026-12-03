@@ -9,6 +9,7 @@ import {finisherSettings} from './finisher-config.mjs';
 import {campaign,campaignSettings} from './stage-config.mjs';
 import {createStage} from './stage.mjs';
 import {addStageScenery} from './stage-scenery.mjs';
+import {addHealingView} from './healing-view.mjs';
 import {addBossView} from './boss-view.mjs';
 import {addRobotViews} from './robot-view.mjs';
 import {attachInput} from './input.mjs';
@@ -30,7 +31,8 @@ async function start(){
   let beamSocket;
   const stage=createStage({cfg,spec:campaign,makeBattle:c=>createBattle(c,{beamSocket:p=>beamSocket?.(p)}),drill:q.get('drill')==='boss'});
   const battle=stage.battle,cam={...cfg.camera},follow=createFollowCamera(cam),view=createScene(stageEl,{...cfg,world:{...cfg.world,bounds:{...campaign.bounds}}},qa);
-  const scenery=addStageScenery(view.scene,campaign);
+  const scenery=addStageScenery(view.scene,campaign,cfg);
+  const healingView=addHealingView(view.scene,$('game'),cfg);
   function resize(){const w=stageEl.clientWidth,h=stageEl.clientHeight;if(w&&h){follow.resize(w,h);view.resize(w,h);}}
   resize();new ResizeObserver(resize).observe(stageEl);
   follow.update(battle.player,0,true);
@@ -51,14 +53,16 @@ async function start(){
     clearInput();acc=0;return true;
   }
   function reset(){
-    cutin.cancel();se.reset();stage.reset();clearInput();acc=0;introBeat=-1;lastVersion=-1;defeatBeat=0;enrageBefore=false;
+    cutin.cancel();se.reset();stage.reset();healingView.reset();clearInput();acc=0;introBeat=-1;lastVersion=-1;defeatBeat=0;enrageBefore=false;
     player.motion.reset();buddy.motion.reset();fx.reset();robots.reset();bossView.reset();
     bgm.setTrack(stage.snapshot().music);follow.update(battle.player,0,true);render(0);
   }
   function jump(id){
     cutin.cancel();clearInput();fx.reset();robots.reset();bossView.reset();
+    const cursor=id==='start'?0:(battle.events.at(-1)?.id??0);
     if(!stage.jump(id))return false;
-    se.reset(battle.events.at(-1)?.id??0);
+    healingView.reset(cursor);
+    se.reset(cursor);
     acc=0;introBeat=-1;lastVersion=-1;defeatBeat=0;enrageBefore=false;
     follow.update(battle.player,0,true);bgm.setTrack(stage.snapshot().music);render(0);return true;
   }
@@ -119,7 +123,7 @@ async function start(){
     $('result').hidden=s.mode!=='clear'&&s.mode!=='gameover';
     if(!$('result').hidden)show($('result-text'),s.mode==='clear'?'STAGE CLEAR':'GAME OVER');
     let msg='',kind='';
-    if(s.mode==='travel'&&s.zoneId==='rest'){msg='回復区画・HP全回復';kind='just';}
+    if(s.mode==='travel'&&s.zoneId==='rest'){msg='ボジステーション・補給完了';kind='just';}
     else if(s.mode==='travel'&&s.cleared>0){msg='区画突破！ 画面奥へ';kind='just';}
     else if(boss?.state==='Overheat'){msg='OVERHEAT！ いまが攻撃のチャンス';kind='warning';}
     else if(boss?.attackStage==='windup'){msg=({Punch:'巨腕パンチ',SpinAttack:'回転攻撃',GroundSlam:'地面叩きつけ',Charge:'突進攻撃'})[boss.state]??'！攻撃予兆';kind='warning';}
@@ -166,6 +170,7 @@ async function start(){
     if(draw){
       const n=bossView.report().cameraShake??0;
       if(n&&!matchMedia('(prefers-reduced-motion: reduce)').matches)follow.camera.position.x+=.075*n*Math.sin(performance.now()*.049);
+      healingView.render({items:s.items,events:battle.events,player:p,camera:follow.camera,dt:motionDt});
       fx.render(battle,t,debug);specialView.render(battle,debug);view.renderer.render(view.scene,follow.camera);status(s);
       if(debug&&debugClock<=0){debugInfo(s);debugClock=cfg.debug.refreshSeconds;}
     }
@@ -221,7 +226,7 @@ async function start(){
   const report=()=>({stage:stage.snapshot(),time:battle.time,player:{...battle.player,motion:player.motion.state},buddy:{...battle.buddy,motion:buddy.motion.state},
     enemies:battle.enemies,enemy:battle.enemy,events:battle.events,dash:battle.dash,charge:battle.charge,beam:battle.beam,
     cutin:cutin.snapshot(),bossView:bossView.report(),music:bgm.report(),sound:se.report(),robots:robots.report(),triangles:view.renderer.info.render.triangles,
-    drawCalls:view.renderer.info.render.calls,viewport:{w:stageEl.clientWidth,h:stageEl.clientHeight},debug,input:input.read()});
+    healingView:healingView.report(),stationView:scenery.report(),drawCalls:view.renderer.info.render.calls,viewport:{w:stageEl.clientWidth,h:stageEl.clientHeight},debug,input:input.read()});
   window.__rushQA={report,reset,jump,
     advance(seconds,rate=60){if(!Number.isFinite(seconds)||seconds<0||seconds>15||![30,60,120].includes(rate))throw Error('bad QA step');
       for(let i=0,n=Math.round(seconds*rate);i<n;i++)frame(1/rate,i===n-1);return report();},

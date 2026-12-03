@@ -6,7 +6,7 @@ const glow=(color,opacity=1)=>new T.MeshBasicMaterial({color,transparent:opacity
 function crateMesh(scene,c){
   const root=new T.Group();root.position.set(c.x,0,c.z);scene.add(root);
   const wood=new T.MeshStandardMaterial({color:0xad7544,roughness:.88});
-  const trim=new T.MeshStandardMaterial({color:0xe5b480,roughness:.81});
+  const trim=new T.MeshStandardMaterial({color:c.healItem?0x62e6a2:0xe5b480,roughness:.81,emissive:c.healItem?0x105d37:0,emissiveIntensity:.65});
   const steel=new T.MeshStandardMaterial({color:0x523927,roughness:.90});
   const cut=(w,h,d,m,x,y,z)=>{const o=mesh(root,new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);return o;};
   cut(c.w,c.h,c.d,wood,0,c.h/2,0);
@@ -14,6 +14,11 @@ function crateMesh(scene,c){
   for(const z of [-.507,.507]){
     for(const y of [.16,c.h-.16])cut(c.w*.92,.11,.025,steel,0,y,z*c.d);
     const rail=cut(c.w*.87,.105,.033,trim,0,c.h/2,z*c.d);rail.rotation.z=z*c.d>0?.68:-.68;
+  }
+  if(c.healItem){
+    const medical=glow(0xc4ffe0);
+    cut(.40,.025,.095,medical,0,c.h+.016,0);
+    cut(.095,.025,.40,medical,0,c.h+.016,0);
   }
   const ring=mesh(scene,new T.RingGeometry(.23,.26,24),glow(0xffcf91,.7));ring.rotation.x=-Math.PI/2;
   ring.position.set(c.x,.033,c.z);ring.visible=false;

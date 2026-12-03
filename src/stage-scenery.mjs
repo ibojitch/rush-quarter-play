@@ -1,5 +1,5 @@
 import * as T from 'three';
-export function addStageScenery(scene,spec){
+export function addStageScenery(scene,spec,cfg){
   const rails=new T.Group();scene.add(rails);
   const ink=(color,opacity=1)=>new T.MeshBasicMaterial({color,transparent:opacity<1,opacity,depthWrite:opacity===1});
   const pale=ink(0x8fe7c5,.75),safe=ink(0x83eabc,.82),danger=ink(0xff674b,.76),blue=ink(0x73d7ff,.40),amber=ink(0xf0aa67,.58);
@@ -22,6 +22,41 @@ export function addStageScenery(scene,spec){
     const t=new T.CanvasTexture(can);t.colorSpace=T.SRGBColorSpace;t.center.set(.5,.5);t.rotation=Math.PI;
     const m=new T.MeshBasicMaterial({map:t,transparent:false});plane(rails,m,0,z,3.5,.76,.064);
   }
+  const stations=[];
+  const deckMat=ink(0x143e41,.86),usedDeck=ink(0x172e33,.78);
+  const liveCell=new T.MeshStandardMaterial({color:0x86ffb9,emissive:0x28e888,emissiveIntensity:.9,roughness:.42});
+  const usedCell=new T.MeshStandardMaterial({color:0x557a70,emissive:0x315b47,emissiveIntensity:.24,roughness:.7});
+  function signText(ready){
+    const sign=document.createElement('canvas');sign.width=512;sign.height=128;
+    const ctx=sign.getContext('2d');
+    ctx.fillStyle='#0b211c';ctx.fillRect(0,0,512,128);
+    ctx.strokeStyle=ready?'#73ffab':'#628d80';ctx.lineWidth=6;ctx.strokeRect(4,4,504,120);
+    ctx.fillStyle=ready?'#b4ffbd':'#aac9b5';ctx.font='900 49px system-ui';
+    ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('ボジステーション',256,47);
+    ctx.font='800 28px system-ui';ctx.fillText(ready?'＋ FULL HP  ／  回復':'補給済み',256,97);
+    const tex=new T.CanvasTexture(sign);tex.colorSpace=T.SRGBColorSpace;
+    return new T.MeshBasicMaterial({map:tex,side:T.DoubleSide,toneMapped:false});
+  }
+  const signReady=signText(true),signUsed=signText(false);
+  function addStation(zone){
+    const node=pieces('ボジステーション');
+    const x=cfg?.healing?.station?.x??0,z=cfg?.healing?.station?.z??zone.enter+1.9;
+    const deck=plane(node,deckMat,x,z,5.2,3.45,.084), lamps=[], channels=[];
+    for(const dx of [-2.15,2.15]){
+      const side=x+dx;
+      channels.push(plane(node,safe,side,z,.12,3.11,.093));
+      block(node,steel,side,.43,z+.83,.59,.86,.52);
+      lamps.push(block(node,liveCell,side,.90,z+.83,.47,.13,.42));
+    }
+    // Leave the center unobstructed; floor cross and inclined display mark the supply point.
+    channels.push(plane(node,safe,x,z-.07,.36,1.33,.094),plane(node,safe,x,z-.07,1.34,.37,.094));
+    const sign=new T.Mesh(pad,signReady);
+    sign.position.set(x,1.06,z+1.39);sign.scale.set(2.65,.68,1);
+    sign.rotation.set(-.40,Math.PI,0,'YXZ');
+    node.add(sign);
+    stations.push({node,deck,lamps,channels,sign,status:null});
+  }
+
   for(let z=35.5;z<86;z+=2.7){
     for(const x of [-2.12,2.12])plane(rails,pale,x,z,.075,1.13);
     const m=plane(rails,pale,0,z,.2,.68);
@@ -38,9 +73,7 @@ export function addStageScenery(scene,spec){
       block(rails,color,x,.927,zone.enter,.45,.08,.42);
     }
     if(zone.kind==='rest'){
-      plane(rails,blue,0,zone.enter+1.9,5.4,3.7,.039);
-      plane(rails,safe,0,zone.enter+1.9,.50,1.7,.074);
-      plane(rails,safe,0,zone.enter+1.9,1.7,.50,.074);
+      addStation(zone);
       continue;
     }
     for(const [tag,z] of [['front',zone.exit],['rear',zone.enter-spec.retreatBuffer]]){
@@ -52,6 +85,16 @@ export function addStageScenery(scene,spec){
     }
   }
   return {render(s){
+    for(const o of stations){
+      const state=s.stationState??(s.boss?'inactive':s.healed?'used':'ready');
+      if(state===o.status)continue;
+      o.status=state;o.node.userData.state=state;o.node.visible=state!=='inactive';
+      const ready=state==='ready';
+      o.deck.material=ready?deckMat:usedDeck;
+      for(const lamp of o.lamps)lamp.material=ready?liveCell:usedCell;
+      for(const channel of o.channels)channel.material=ready?safe:blue;
+      o.sign.material=ready?signReady:signUsed;
+    }
     for(const o of gates){const closed=s.zone===o.zone&&['fight','intro','finisher','defeat'].includes(s.mode);o.nodes.visible=closed;o.m.visible=!closed;}
-  }};
+  },report(){return {stationState:stations[0]?.status??null};}};
 }

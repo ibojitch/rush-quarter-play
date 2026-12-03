@@ -4,8 +4,8 @@ export function inputState(config){
   const keys=new Set();
   let stick={x:0,y:0};
   return {key(code,on){if(!directions[code])return false;on?keys.add(code):keys.delete(code);return true;},
-    stick(dx,dy){
-      const length=Math.hypot(dx,dy), raw=length/config.radiusPx;
+    stick(dx,dy,radius=config.radiusPx){
+      const length=Math.hypot(dx,dy), raw=length/radius;
       const mag=Math.max(0,(Math.min(1,raw)-config.deadZone)/(1-config.deadZone));
       stick=length?{x:dx/length*mag,y:-dy/length*mag}:{x:0,y:0};
     },
@@ -23,8 +23,10 @@ export function attachInput(base,knob,config){
   let active=null;
   function update(e){
     const r=base.getBoundingClientRect(), dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2;
-    const k=Math.min(1,config.radiusPx/Math.max(1,Math.hypot(dx,dy)));
-    state.stick(dx,dy);knob.style.translate=dx*k+'px '+dy*k+'px';
+    // Keep travel/dead-zone proportional to the rendered stick (128px desktop reference).
+    const radius=config.radiusPx*Math.max(1,r.width)/128;
+    const k=Math.min(1,radius/Math.max(1,Math.hypot(dx,dy)));
+    state.stick(dx,dy,radius);knob.style.translate=dx*k+'px '+dy*k+'px';
   }
   base.addEventListener('pointerdown',e=>{
     if(active!==null||e.button!==0)return;

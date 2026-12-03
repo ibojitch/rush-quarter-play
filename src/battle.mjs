@@ -78,6 +78,15 @@ export function createBattle(cfg,{beamSocket=()=>undefined}={}){
     const item={id:++id,time:t,type,x:a.x,z:a.z,yaw:a.lockedYaw??a.yaw,actorId:a.id,...extra};
     events.push(item);if(events.length>80)events.shift();return item;
   }
+  function healPlayer(hp,{kind,itemId}={}){
+    if(player.hp<=0||!Number.isFinite(hp)||hp<=0)return 0;
+    const amount=Math.min(hp,Math.max(0,player.maxHP-player.hp));
+    if(amount>0){
+      player.hp=Math.min(player.maxHP,player.hp+amount);
+      add('heal',player,{amount,kind,itemId});
+    }
+    return amount;
+  }
   function strikeValid(a,b,c,yaw,range=c.range){
     return inSector(a,yaw,b,range,c.attackAngle)&&!col.barriers(a,b,.001).length;
   }
@@ -95,7 +104,7 @@ export function createBattle(cfg,{beamSocket=()=>undefined}={}){
       return true;
     }
     if(isBoss(target))bossState(target,'Defeat',t,target.spec.defeatSeconds);else enter(target,'Defeated',t);target.speed=0;target.knockback=null;
-    if(target!==player)add(isBoss(target)?'boss-down':'robot-down',target);
+    if(target!==player)add(isBoss(target)?'boss-down':'robot-down',target,{enemyType:target.type,playerHP:player.hp});
     if(target===player||enemies.every(e=>e.hp<=0)){
       if(cfg.scenario!=='stage'||isBoss(target)||target===player){cancelCharge();stopDash();beam=null;beamView=null;enter(buddy,'Idle',t);buddyMode='Idle';}
       outcome=target===player?'defeat':'victory';
@@ -339,7 +348,7 @@ export function createBattle(cfg,{beamSocket=()=>undefined}={}){
     }
   }
   reset();
-  return {reset,collisions:col,completeFinisher,cancelCharge,replaceEnemies,debugBoss,
+  return {reset,collisions:col,healPlayer,completeFinisher,cancelCharge,replaceEnemies,debugBoss,
     step(input,dt){
       if(!(dt>0)||finisherTarget)return;
       const boss=findBoss();

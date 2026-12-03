@@ -1,5 +1,6 @@
 import {arenaSettings} from './arena-config.mjs';
 import {bossSpec} from './boss-config.mjs';
+import {healingSettings} from './healing-config.mjs';
 
 export const campaign={
   title:'第1ステージ：黒鉄の門',
@@ -14,7 +15,7 @@ export const campaign={
     {id:'area3',label:'AREA 3',subtitle:'重装防衛線',enter:39,exit:53.5,kind:'wave',
       roster:[['standard',-3.3,45.3],['standard',.2,46.7],['standard',3.3,45.4],
         ['scout',-6.7,44.1],['scout',6.6,44.1],['heavy',0,49.3]]},
-    {id:'rest',label:'REST AREA',subtitle:'補給区画',enter:57.5,kind:'rest'},
+    {id:'rest',label:'REST AREA',subtitle:'ボジステーション',enter:57.5,kind:'rest'},
     {id:'boss',label:'BOSS AREA',subtitle:'黒鉄重装機モノリス',enter:65,exit:86.5,kind:'boss',
       roster:[['boss',0,74.6]]}
   ]
@@ -22,6 +23,7 @@ export const campaign={
 export function campaignSettings(spec=campaign){
   const cfg=structuredClone(arenaSettings);
   cfg.scenario='travel';cfg.enemies=[];cfg.robotTypes.boss=structuredClone(bossSpec);
+  cfg.healing=structuredClone(healingSettings);
   cfg.assets.boss='./assets/boss_robot.glb';
   cfg.world.bounds={...spec.bounds};
   cfg.world.obstacles=[
@@ -37,8 +39,7 @@ export function campaignSettings(spec=campaign){
   ];
   // Keep gates free. Boss crates give an optional beam cover/break decision.
   cfg.special.crates=[
-    {id:'stage-box8',x:4.65,z:14.6,w:1.15,d:1.05,h:1.42,maxHP:8},
-    {id:'stage-box16',x:-4.2,z:30.9,w:1.28,d:1.18,h:1.49,maxHP:16},
+    ...cfg.healing.containers,
     {id:'stage-boss-box32',x:4.35,z:72.55,w:1.48,d:1.27,h:1.55,maxHP:32}
   ];
   return cfg;
