@@ -2,7 +2,7 @@ import {assetUrl} from './asset-url.mjs';
 import {cues,cueFor,makeSynthetic} from './se-cues.mjs';
 const key='rush-quarter.phase4.se.v1', cap=6, queueCap=8, queueAge=.28;
 const volume100=v=>Math.min(100,Math.max(0,Math.round(v)));
-export function attachSe({slider,value,getOutput,qa=false}){
+export function attachSe({slider,value,getOutput,qa=false,muted=false}){
   let volume=50;
   try{const saved=localStorage.getItem(key);if(saved!==null&&Number.isFinite(Number(saved)))volume=volume100(Number(saved));}catch{}
   let graph, bus, loop, cursor=0, assetsStarted=false, probe, samples, highWater=0, dropped=0;
@@ -13,7 +13,7 @@ export function attachSe({slider,value,getOutput,qa=false}){
   }
   function apply(){
     slider.value=String(volume);value.textContent=volume+'%';
-    if(bus)bus.gain.setTargetAtTime(volume/100*.72,graph.ctx.currentTime,.012);
+    if(bus)bus.gain.setTargetAtTime(muted?0:volume/100*.72,graph.ctx.currentTime,.012);
     if(volume===0){pending.length=0;stopBeam();}
   }
   slider.addEventListener('input',()=>{
@@ -47,7 +47,7 @@ export function attachSe({slider,value,getOutput,qa=false}){
       const {ctx,input,limiter}=graph;
       if(ctx.state!=='running')ctx.resume().catch(()=>{});
       if(!bus){
-        bus=ctx.createGain();bus.gain.value=volume/100*.72;bus.connect(input);
+        bus=ctx.createGain();bus.gain.value=muted?0:volume/100*.72;bus.connect(input);
         if(qa){probe=ctx.createAnalyser();probe.fftSize=1024;limiter.connect(probe);samples=new Float32Array(probe.fftSize);}
       }
       if(!assetsStarted){
@@ -82,7 +82,7 @@ export function attachSe({slider,value,getOutput,qa=false}){
   document.addEventListener('visibilitychange',()=>{if(document.hidden)stopAll();});
   addEventListener('pagehide',stopAll);
   function play(name,remaining=0,level=1){
-    const c=cues[name];if(!c||!bus||graph.ctx.state!=='running'||document.hidden||volume===0)return;
+    const c=cues[name];if(muted||!c||!bus||graph.ctx.state!=='running'||document.hidden||volume===0)return;
     const {ctx}=graph,now=ctx.currentTime,looped=name==='beamLoop'||name==='superBeamLoop';
     if(now-(last.get(name)??-Infinity)<c.gap||[...voices].some(v=>v.name===name)){
       dropped++;return;
@@ -118,7 +118,7 @@ export function attachSe({slider,value,getOutput,qa=false}){
   }
   function update(events,remaining=0,variant='normal'){
     // This return is deliberately independent of BGM and of game readiness.
-    const playing=Boolean(bus&&graph.ctx.state==='running'&&volume>0&&!document.hidden);
+    const playing=Boolean(!muted&&bus&&graph.ctx.state==='running'&&volume>0&&!document.hidden);
     const t=performance.now()/1000;
     if(!playing&&volume===0)pending.length=0;
     if(playing&&pending.length){
@@ -134,7 +134,7 @@ export function attachSe({slider,value,getOutput,qa=false}){
         const e=events[i],cue=cueFor(e);cursor=e.id;
         if(!cue)continue;
         if(playing)play(cue);
-        else if(volume>0&&!document.hidden){pending.push({cue,at:t});if(pending.length>queueCap)pending.shift();}
+        else if(!muted&&volume>0&&!document.hidden){pending.push({cue,at:t});if(pending.length>queueCap)pending.shift();}
       }
     }
     const loopName=variant==='super'?'superBeamLoop':'beamLoop';
@@ -142,9 +142,9 @@ export function attachSe({slider,value,getOutput,qa=false}){
     if(playing&&remaining>.065&&!loop)play(loopName,remaining);
     else if(!playing||remaining<=0)stopBeam();
   }
-  return {update,
+  return {update,setMuted(on){muted=Boolean(on);if(muted)stopAll();apply();},
     effect(name,level=1){
-      if(!cues[name]||volume===0||document.hidden)return;
+      if(muted||!cues[name]||volume===0||document.hidden)return;
       if(bus&&graph.ctx.state==='running')play(name,0,level);
       else {pending.push({cue:name,at:performance.now()/1000,level});if(pending.length>queueCap)pending.shift();}
     },
@@ -152,7 +152,7 @@ export function attachSe({slider,value,getOutput,qa=false}){
     report(){
       let peak=0;
       if(probe){probe.getFloatTimeDomainData(samples);for(const v of samples)peak=Math.max(peak,Math.abs(v));}
-      return {volume,decoded:pcm.size,state:graph?.ctx.state??'locked',assetCount:bytes.size,active:voices.size,highWater,dropped,
+      return {volume,muted,decoded:pcm.size,state:graph?.ctx.state??'locked',assetCount:bytes.size,active:voices.size,highWater,dropped,
         looping:Boolean(loop),loopName:loop?.name??null,history:[...history],peak,limit:graph?.limiterPeak??null};
     },
     // Only the existing opt-in QA interface can request a saturated mix.

@@ -224,3 +224,31 @@ button{font:inherit;cursor:pointer;color:var(--cream);border:1px solid var(--out
   }
   .actions #guard{grid-area:1 / 1;translate:0 min(0px,calc(var(--action-size) + var(--action-gap) - var(--stick-size) - 1.65rem));}
 }
+
+#title-screen{position:absolute;inset:0;z-index:1;display:grid;place-items:center;padding:4rem 1rem 1rem;background:radial-gradient(ellipse at 70% 40%,#63376a66,transparent 55%),linear-gradient(130deg,#0b1924ed,#193744c5 67%,#25183ad6);}
+#game[data-title=true] .top-hud{z-index:2;}
+#game[data-title=true] .hud{justify-content:flex-end;z-index:2;}
+#game[data-title=true] .top-hud>:not(.hud),#game[data-title=true] .brand,#game[data-title=true] .hud button:not(#sound-master),#game[data-title=true]>.input-deck,#game[data-title=true]>.actions,#game[data-title=true]>.hint,#game[data-title=true]>#debug-panel{display:none;}
+#sound-master{min-width:3rem;white-space:nowrap;font-weight:800;color:#dde0ed;}
+#sound-master[aria-pressed=true]{color:#bcffe9;}
+.title-card{position:relative;width:min(46rem,100%);padding:clamp(1rem,4vmin,2rem);border:1px solid #bfe1ec43;border-radius:1rem;background:#152633ed;box-shadow:0 16px 58px #07141c99;overflow:hidden;}
+.title-copy{position:relative;z-index:1;}
+.title-copy p{margin:0;}
+.title-kicker{font-size:clamp(.7rem,2.8vmin,.9rem);font-weight:900;letter-spacing:.19em;color:#9cebd1;}
+#title-name{font-size:clamp(2.4rem,10vmin,5.6rem);line-height:.98;letter-spacing:-.045em;font-weight:950;margin:.36em 0 .28em;color:#fff2d6;text-shadow:0 4px #503960,0 7px 18px #160c25;}
+#title-subtitle{font-weight:800;font-size:clamp(.9rem,3.1vmin,1.22rem);color:#ffdb9f;}
+#start-game{margin-top:1rem;padding:.72rem 1.1rem;min-height:52px;font-weight:900;font-size:clamp(1rem,3.6vmin,1.3rem);background:#8ce7c6;color:#143538;border:1px solid #d0ffec;}
+#start-game:disabled{opacity:.42;cursor:wait;}
+#start-game span{margin-inline-start:.3em;}
+.title-copy .title-controls{margin-top:.72rem;font-size:clamp(.76rem,2.7vmin,1rem);color:#e8eeed;}
+#title-hero{position:absolute;right:-2%;bottom:-9%;width:60%;height:116%;object-fit:contain;object-position:center bottom;opacity:.78;pointer-events:none;mask-image:linear-gradient(to right,transparent,#000 25%);}
+#startup.error{z-index:3;}
+@media(max-width:400px){.top-hud .hud nav{gap:.16rem;}.hud #sound-master{padding:.32rem .27rem;}}
+@media(max-height:430px) and (orientation:landscape){
+  #title-screen{padding:3.6rem 1rem .5rem;}
+  .title-card{padding:.7rem 1.2rem;}
+  #title-name{font-size:clamp(1.8rem,8.5vmin,3.2rem);margin:.24em 0 .19em;}
+  #title-name br{display:none;}
+  #start-game{min-height:44px;margin-top:.4rem;padding:.3rem .9rem;}
+  .title-copy .title-controls{margin-top:.35rem;}
+}
