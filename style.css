@@ -313,3 +313,25 @@ button{font:inherit;cursor:pointer;color:var(--cream);border:1px solid var(--out
   .title-art{height:clamp(108px,calc(45dvh - 60px),225px);}
   #title-name{font-size:clamp(40px,min(13.9vw,8.4dvh),65px);}
 }
+
+/* Mobile gameplay controls: coordinates are fitted to actual safe-area and HUD bounds. */
+#game[data-touch-zoom] :is(.input-deck,.actions) {
+  position:absolute;inset:0;display:block;padding:0;pointer-events:none;
+}
+#game[data-touch-zoom] .stick-label {display:none;}
+#game[data-touch-zoom] :is(#stick,.actions button) {
+  position:absolute;left:var(--touch-x);top:var(--touch-y);width:var(--touch-d);height:var(--touch-d);
+  translate:none;pointer-events:auto;
+}
+#game[data-touch-zoom] .actions button {
+  font-size:clamp(1.1rem,calc(var(--touch-d) * .18),2rem);
+}
+#game[data-touch-zoom] .actions small {
+  font-size:clamp(.8125rem,calc(var(--touch-d) * .099),1.15rem);
+}
+
+/* Large controls still let players see the arena through their centres. */
+#game[data-touch-zoom] .actions #attack:not([data-active=true]):not([data-spin=ready]){background-color:#60375fa8;}
+#game[data-touch-zoom] .actions #guard:not([data-active=true]){background-color:#193d5aa8;}
+#game[data-touch-zoom] .actions #dash:not([data-active=true]):not([data-charge]){background-color:#2c3968a8;}
+#game[data-touch-zoom] .actions button{text-shadow:0 1px 3px #0a1126;}

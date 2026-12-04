@@ -13,6 +13,7 @@ import {addHealingView} from './healing-view.mjs';
 import {addBossView} from './boss-view.mjs';
 import {addRobotViews} from './robot-view.mjs';
 import {attachInput} from './input.mjs';
+import {attachTouchZoom} from './touch-zoom.mjs?v=d34c845';
 import {attachActions} from './action-input.mjs?v=56bd871';
 import {createBattle} from './battle.mjs?v=56bd871';
 import {interpolate,smooth} from './simulation.mjs';
@@ -235,13 +236,14 @@ async function start(){
   function raf(now){const dt=(now-last)/1000;last=now;if(!document.hidden)frame(dt);requestAnimationFrame(raf);}
   bgm.setTrack('silent');
   toggleDebug(q.has('debug'));splash.hidden=true;
+  const refreshTouchZoom=attachTouchZoom($('game'));
   const startButton=$('start-game');
   startButton.disabled=false;
   startButton.addEventListener('click',()=>{
     if(playing)return;
     playing=true;clearInput();acc=0;last=performance.now();
     $('game').dataset.title='false';$('title-screen').hidden=true;stageEl.tabIndex=-1;stageEl.focus({preventScroll:true});
-    bgm.setTrack(stage.snapshot().music);render(0);
+    refreshTouchZoom();bgm.setTrack(stage.snapshot().music);render(0);
   });
   document.documentElement.dataset.game='ready';
   if(!qa){requestAnimationFrame(raf);return;}
