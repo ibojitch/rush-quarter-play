@@ -314,24 +314,24 @@ button{font:inherit;cursor:pointer;color:var(--cream);border:1px solid var(--out
   #title-name{font-size:clamp(40px,min(13.9vw,8.4dvh),65px);}
 }
 
-/* Mobile gameplay controls: coordinates are fitted to actual safe-area and HUD bounds. */
-#game[data-touch-zoom] :is(.input-deck,.actions) {
-  position:absolute;inset:0;display:block;padding:0;pointer-events:none;
+/* Mobile: the canvas fits an independent, centred 16:9 rectangle. */
+#rotate-phone{position:absolute;inset:0;z-index:100;display:grid;place-content:center;text-align:center;padding:1.5rem;background:#121b32;color:#fff1cf;}
+#rotate-phone strong{font-size:clamp(1.3rem,5vw,2rem);}
+#rotate-phone p{margin:.55rem 0 0;color:#e1d9ed;font-size:1rem;}
+@media (pointer:coarse), (max-width:520px){
+  #game{background:radial-gradient(ellipse at center,#272941,#10192c 80%);}
+  #stage{
+    inset:50% auto auto 50%;transform:translate(-50%,-50%);
+    width:min(100%,calc(100dvh * (16 / 9)));
+    aspect-ratio:16 / 9;
+  }
 }
-#game[data-touch-zoom] .stick-label {display:none;}
-#game[data-touch-zoom] :is(#stick,.actions button) {
-  position:absolute;left:var(--touch-x);top:var(--touch-y);width:var(--touch-d);height:var(--touch-d);
-  translate:none;pointer-events:auto;
+@media (orientation:portrait) and (max-width:520px){
+  #game{
+    --action-size:min(clamp(5.4rem,28vmin,7rem),calc((var(--play-width) - var(--action-gap)) / 2));
+    --stick-size:min(clamp(7.75rem,41vmin,10.25rem),calc(var(--play-width) - var(--action-size) - .55rem));
+  }
+  #game[data-title=false] .hud .brand{display:none;}
+  #game[data-title=false] .hud nav{margin-inline-start:auto;}
+  .actions button{font-size:clamp(1.12rem,4.9vmin,1.42rem);}
 }
-#game[data-touch-zoom] .actions button {
-  font-size:clamp(1.1rem,calc(var(--touch-d) * .18),2rem);
-}
-#game[data-touch-zoom] .actions small {
-  font-size:clamp(.8125rem,calc(var(--touch-d) * .099),1.15rem);
-}
-
-/* Large controls still let players see the arena through their centres. */
-#game[data-touch-zoom] .actions #attack:not([data-active=true]):not([data-spin=ready]){background-color:#60375fa8;}
-#game[data-touch-zoom] .actions #guard:not([data-active=true]){background-color:#193d5aa8;}
-#game[data-touch-zoom] .actions #dash:not([data-active=true]):not([data-charge]){background-color:#2c3968a8;}
-#game[data-touch-zoom] .actions button{text-shadow:0 1px 3px #0a1126;}
