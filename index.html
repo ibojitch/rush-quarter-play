@@ -1,10 +1,9 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>キレ次元ラッシュ / Phase 5</title><link rel="icon" href="data:,"><link rel="stylesheet" href="./style.css?v=c5c1cd5"><link rel="stylesheet" href="./cutin.css">
+<title>キレ次元ラッシュ / Phase 5</title><link rel="icon" href="data:,"><link rel="stylesheet" href="./style.css?v=842b10f"><link rel="stylesheet" href="./cutin.css">
 <script type="importmap">{"imports":{"three":"./vendor/package/build/three.module.js","three/addons/":"./vendor/package/examples/jsm/"}}</script>
 </head><body>
 <main id="game" data-title="true" aria-label="キレ次元ラッシュ">
-  <div id="stage" aria-label="3D練習フィールド"></div>
   <section id="rotate-phone" hidden role="status"><strong>スマホを縦に戻してください</strong><p>縦に戻すと続きから遊べます。</p></section>
   <section id="title-screen" aria-labelledby="title-name">
     <div class="title-card">
@@ -20,6 +19,8 @@
       </div>
     </div>
   </section>
+  <div id="play-frame">
+  <div id="stage" aria-label="3D練習フィールド"></div>
   <div class="top-hud">
   <header class="hud">
     <div class="brand"><div class="series">KIREJIGEN <span>QUARTER</span></div><h1>キレ次元<wbr>ラッシュ</h1><p>第1ステージ <b>黒鉄の門</b></p></div>
@@ -56,5 +57,6 @@
   <section id="result" hidden aria-live="polite"><b id="result-text"></b><button id="rematch" type="button">ステージ再挑戦</button></section>
   <div class="actions" aria-label="戦闘操作"><button id="dash" type="button" aria-label="ハゲダッシュ：押して溜め、離して発動" disabled><b id="dash-label">ダッシュ</b><small>押して離す</small></button><button id="guard" type="button" disabled><b>ガード</b><small><span class="key-hint">K · </span>長押し</small></button><button id="attack" type="button" aria-label="攻撃：離して発動、長押しで回転斬り" disabled><b id="attack-label">攻撃</b><small>J · 長押し回転</small></button></div>
   <div class="hint">WASD / 矢印キー <span>｜</span> J 離して攻撃・長押しで回転斬り / K ガード / Space ダッシュ</div>
+  </div>
 </main><script type="module" src="./src/main.mjs?v=40754c0"></script>
 </body></html>
