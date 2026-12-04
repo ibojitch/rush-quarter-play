@@ -58,8 +58,8 @@ export function campaignSettings(spec=campaign){
     {x:7.6,z:30.3,w:2.7,d:1.85,h:1.3,kind:'stone'},
     {x:-6.4,z:47.0,w:2.3,d:1.45,h:1.0,kind:'fern'},
     {x:6.1,z:49.8,w:2.7,d:2,h:1.3,kind:'stone'},
-    {x:-7.65,z:73.35,w:2.05,d:2.55,h:1.40,kind:'stone'},
-    {x:7.5,z:78.0,w:2.2,d:2.4,h:1.40,kind:'stone'}
+    {x:-7.65,z:73.35,w:2.05,d:2.55,h:1.40,kind:'stone',visual:'foundry-cargo'},
+    {x:7.5,z:78.0,w:2.2,d:2.4,h:1.40,kind:'stone',visual:'foundry-cargo'}
   ];
   // Keep gates free. Boss crates give an optional beam cover/break decision.
   cfg.special.crates=[

@@ -1,4 +1,27 @@
 import * as T from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {assetUrl} from './asset-url.mjs';
+export async function addFoundry(scene,zone) {
+  const asset='./assets/black-iron-gate.glb';
+  try {
+    const {scene:model}=await new GLTFLoader().loadAsync(assetUrl(asset));
+    model.name='Black Iron Gate / foundry';
+    model.position.z=zone.enter;
+    let batches=0, triangles=0;
+    model.traverse(node=>{
+      if(!node.isMesh)return;
+      batches++;
+      const g=node.geometry;
+      triangles+=(g.index?.count??g.attributes.position.count)/3;
+    });
+    scene.add(model);
+    return {loaded:true,batches,triangles};
+  } catch (error) {
+    // Decoration must never prevent the existing stage from booting.
+    console.warn('Foundry scenery unavailable; using the base stage.',error);
+    return {loaded:false,batches:0,triangles:0};
+  }
+}
 export function addStageScenery(scene,spec,cfg){
   const rails=new T.Group();scene.add(rails);
   const ink=(color,opacity=1)=>new T.MeshBasicMaterial({color,transparent:opacity<1,opacity,depthWrite:opacity===1});

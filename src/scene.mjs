@@ -56,8 +56,21 @@ function field(scene,world){
   for(const x of [-3.55,3.55])for(let z=1;z<35;z+=3.1)surface(.2,.38,marks,x,.02,z,scene);
   const lip=material(0x2f514d), rocks=material(0x718aa4), rockTop=material(0xafc3c8);
   const pots=material(0x627b77), plant=material(0x9bc39b), plantBright=material(0xb1d6a3);
+  const cargoShell=material(0x6e5953), cargoFrame=material(0x3d4d59), cargoEdge=material(0x9e8b64);
   for(const o of world.obstacles){
     const g=new THREE.Group();g.position.set(o.x,0,o.z);scene.add(g);
+    if(o.visual==='foundry-cargo'){
+      const box=(w,h,d,mat,x,y,z)=>piece(new THREE.BoxGeometry(w,h,d),mat,x,y,z,g);
+      box(o.w*.94,o.h*.82,o.d*.94,cargoShell,0,o.h*.50,0);
+      for(const y of [.085,o.h-.065])box(o.w,.13,o.d,cargoFrame,0,y,0);
+      for(const x of [-.421,.421])for(const z of [-.42,.42])
+        box(o.w*.15,o.h-.22,o.d*.15,cargoFrame,x*o.w,o.h*.50,z*o.d);
+      for(const x of [-.49,.49])for(const z of [-.22,0,.22])
+        box(o.w*.022,o.h*.65,o.d*.029,cargoEdge,x*o.w,o.h*.5,z*o.d);
+      box(o.w*.067,o.h*.57,.048,cargoFrame,0,o.h*.50,-o.d*.48);
+      box(o.w*.33,.21,.048,cargoEdge,-o.w*.24,o.h*.65,-o.d*.48);
+      continue;
+    }
     piece(new THREE.BoxGeometry(o.w,.12,o.d),lip,0,.06,0,g);
     piece(new THREE.BoxGeometry(o.w*.96,o.h-.15,o.d*.95),o.kind==='fern'?pots:rocks,0,o.h/2,0,g);
     piece(new THREE.BoxGeometry(o.w*.92,.10,o.d*.91),o.kind==='fern'?plantBright:rockTop,0,o.h-.035,0,g);
