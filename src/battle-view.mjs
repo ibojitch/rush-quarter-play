@@ -22,6 +22,7 @@ export function sector(scene,range,arc,color,opacity){
 export function addBattleView(scene,cfg,playerView){
   const pc=cfg.battle.player;
   const playerAttack=sector(scene,pc.range,pc.attackAngle,0xffdf8b,.20);
+  const spinArc=pc.spin&&sector(scene,pc.spin.range,360,0xddafff,.24);
   const playerGuard=sector(scene,1.47,pc.guardAngle,0x84daf8,.12);
   const da=sector(scene,pc.range,pc.attackAngle,0x90e8e1,.12);
   const dg=sector(scene,1.63,pc.guardAngle,0xb7a7f0,.11);
@@ -53,7 +54,8 @@ export function addBattleView(scene,cfg,playerView){
   function render(battle,tween,debug){
     const p=battle.player,t=battle.time;
     const playerAge=t-p.stateSince, playerActive=p.state==='Attack'&&playerAge>=(p.strikeStart??pc.strikeStart)-.03&&playerAge<=(p.strikeEnd??pc.strikeEnd)+.03;
-    playerAttack.set(p,playerActive,p.lockedYaw,.047);
+    playerAttack.set(p,playerActive&&p.attackVariant!=='spin',p.lockedYaw,.047);
+    spinArc?.set(p,playerActive&&p.attackVariant==='spin',0,.049);
     playerGuard.set(p,p.state==='Guard',p.lockedYaw,.044);
     playerGuard.style(battle.justOpen?0xc6ffe8:0x81cfee,battle.justOpen?.29:.13);
     da.set(p,debug,p.state==='Attack'?p.lockedYaw:p.yaw,.054);

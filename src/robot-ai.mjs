@@ -28,13 +28,20 @@ export function robotTick(a,ctx,dt){
     enter(a,'Chase',t);emit('notice',a);
   }
   const canStrike=gap<=reach(a,p)&&clear;
+  // A robot keeps its attack slot through the start of recovery, giving the
+  // player a readable break even when several other robots are in reach.
+  const hasAttackSlot=()=>all().filter(o=>o!==a&&o.spec&&o.type!=='boss'&&o.hp>0&&
+    (o.state==='AttackWindup'||o.state==='Attack'||
+      (o.state==='Recovery'&&t-o.stateSince+EPS<(cfg.group.robotAttackBreather??0)))).length<
+    (cfg.group.maxRobotAttackers??Infinity);
+
   const front=Math.abs(angleDelta(p.yaw,facing(p,a)))<cfg.group.scoutFront;
   if(t+EPS>=a.readyAt&&canStrike){
     if(c.guardReduction&&t>=a.guardAt&&front){
       a.yaw=a.lockedYaw=yaw;enter(a,'Guard',t,c.guardSeconds);
       a.guardAt=t+c.guardSeconds+c.guardCooldown;emit('enemy-guard',a);return;
     }
-    if(!(c.strafeSeconds&&front&&t<a.strafeUntil)){
+    if(!(c.strafeSeconds&&front&&t<a.strafeUntil)&&hasAttackSlot()){
       a.yaw=a.lockedYaw=yaw;enter(a,'AttackWindup',t,c.telegraphSeconds);emit('telegraph',a);return;
     }
   }

@@ -24,6 +24,27 @@ export function campaignSettings(spec=campaign){
   const cfg=structuredClone(arenaSettings);
   cfg.scenario='travel';cfg.enemies=[];cfg.robotTypes.boss=structuredClone(bossSpec);
   cfg.battle.player.attack*=2;
+  cfg.battle.player.spin={chargeSeconds:.50,length:.76,strikeStart:.34,strikeEnd:.41,range:2.52,powerMultiplier:.80};
+  // Tune the campaign without changing the shared robot/boss training baseline.
+  Object.assign(cfg.battle.player,{perfectWindow:.28,invulnerable:.80});
+  Object.assign(cfg.group,{maxRobotAttackers:1,robotAttackBreather:.36});
+  const robotTuning={
+    standard:{attack:14,telegraphSeconds:.82,recoverSeconds:1.10},
+    scout:{attack:11,telegraphSeconds:.60,recoverSeconds:.82},
+    heavy:{attack:25,telegraphSeconds:1.20,recoverSeconds:1.80}
+  };
+  for(const [type,tuning] of Object.entries(robotTuning))Object.assign(cfg.robotTypes[type],tuning);
+  const boss=cfg.robotTypes.boss;
+  Object.assign(boss,{maxHP:400,guardCooldown:9,overheatEvery:3,overheatSeconds:2.6});
+  Object.assign(boss.phase2,{attackMultiplier:1.12,windupMultiplier:.95,recoveryMultiplier:.95});
+  const bossTuning={
+    Punch:{damage:29,windup:.90,recovery:1.25},
+    SpinAttack:{damage:22,windup:1.10,recovery:1.40},
+    GroundSlam:{damage:36,windup:1.35,recovery:1.85},
+    Charge:{damage:32,windup:1.10,recovery:1.60}
+  };
+  for(const [name,tuning] of Object.entries(bossTuning))Object.assign(boss.attackPatterns[name],tuning);
+
   cfg.special.rescueBeam={triggerRatio:.20,rearmRatio:.50};
   Object.assign(cfg.special.dash,{baldDefenseMultiplier:.80,regrowthSeconds:.50});
   cfg.healing=structuredClone(healingSettings);

@@ -198,8 +198,8 @@ button{font:inherit;cursor:pointer;color:var(--cream);border:1px solid var(--out
     --ui-left: calc(env(safe-area-inset-left, 0px) + var(--touch-gutter));
     --ui-right: calc(env(safe-area-inset-right, 0px) + var(--touch-gutter));
     --ui-bottom: calc(env(safe-area-inset-bottom, 0px) + var(--touch-gutter));
-    --action-size: clamp(4.5rem,21.5vmin,5.75rem);
-    --stick-size: clamp(6.5rem,31vmin,8.5rem);
+    --action-size: clamp(5.4rem,25vmin,6.75rem);
+    --stick-size: clamp(7.5rem,36vmin,9.75rem);
   }
   .top-hud .brand .series, .top-hud .brand p {display:none;}
   .actions {right:var(--play-right,var(--ui-right)); bottom:var(--play-bottom,var(--ui-bottom)); grid-template-columns:repeat(3,auto);}
@@ -212,4 +212,15 @@ button{font:inherit;cursor:pointer;color:var(--cream);border:1px solid var(--out
   .top-hud .hud {grid-column:1 / -1;}
   .top-hud .vitals, .top-hud .stage-route, .top-hud #wart-status {grid-column:1;}
   .top-hud #boss-vitals {grid-column:2; grid-row:2 / span 2; justify-self:end;}
+}
+
+#attack[data-spin=hold]{box-shadow:inset 0 0 0 3px #a995da;}
+#attack[data-spin=ready]{background:#5f387ceb;border-color:#eac2ff;color:#fff2ff;box-shadow:0 0 12px #ecb4fc80;}
+@media (orientation:portrait) and (max-width:520px){
+  #game{
+    --action-gap:clamp(.4rem,1.85vmin,.7rem);
+    --action-size:min(clamp(5.4rem,27.3vmin,7.5rem),calc((var(--play-width) - var(--action-gap)) / 2));
+    --stick-size:min(clamp(7.75rem,40vmin,10.75rem),calc(var(--play-width) - var(--action-size) - .55rem));
+  }
+  .actions #guard{grid-area:1 / 1;translate:0 min(0px,calc(var(--action-size) + var(--action-gap) - var(--stick-size) - 1.65rem));}
 }

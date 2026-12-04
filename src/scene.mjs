@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {attachLocomotion} from './animation.mjs';
+import {attachLocomotion} from './animation.mjs?v=56bd871';
 import {chargeVisual as cv} from './charge-visual-config.mjs';
 function socketPositions(gltf){
   const emitter=gltf.scene.getObjectByName('BeamOrigin'), clip=gltf.animations.find(x=>x.name==='BeamAttack');
@@ -128,7 +128,7 @@ export function createScene(element,cfg,keepBuffer=false){
     shadow.rotation.x=-Math.PI/2;shadow.scale.y=.72;
     const guide=ring(radius,color,scene);
     const view={motion,group,guide,skinned,beamSocket,toggled,wartMats,get chargeGlow(){return chargeGlow;},meta:{clips:gltf.animations.map(x=>x.name),meshes:skinned.length},update(p,speed,dt,state,details={}){
-      group.position.set(p.x,0,p.z);group.rotation.y=p.yaw;shadow.position.x=guide.position.x=p.x;shadow.position.z=guide.position.z=p.z;
+      group.position.set(p.x,0,p.z);group.rotation.y=p.yaw+2*Math.PI*Math.min(1,Math.max(0,((details.spinProgress??0)-.16)/.65));shadow.position.x=guide.position.x=p.x;shadow.position.z=guide.position.z=p.z;
       motion.update(speed,dt,state,details);
       toggled.visible=fighter?details.warts!==false:state!=='BeamAttack';
       chargeGlow=fighter&&toggled.visible&&details.charge?.active?Math.min(1,Math.max(0,details.charge.progress??0)):0;

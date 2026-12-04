@@ -5,7 +5,7 @@ import {angleDelta,smooth,screenVelocity} from './simulation.mjs';
 import {distance,facing,inSector,makeVitals,damage,createGuardControl} from './combat-rules.mjs';
 import {makeCrates,startBeam,mouth,applyBeam,chipCrate,beamReach} from './special.mjs';
 import {pushBack,recoilStep} from './knockback.mjs';
-import {enter,reach,robotTick} from './robot-ai.mjs';
+import {enter,reach,robotTick} from './robot-ai.mjs?v=56bd871';
 import {prepBoss,bossTick,bossState,bossAttack,bossEnrage,advanceEnrage,bossOverheat,bossStagger,canBossBeInterruptHit} from './boss-ai.mjs';
 const EPS=1e-7;
 const forward=yaw=>({x:Math.sin(yaw),z:Math.cos(yaw)});
@@ -242,6 +242,19 @@ export function createBattle(cfg,{beamSocket=()=>undefined}={}){
     if(!enemy){lastDamage={who:'enemy',kind:'miss',amount:0};return;}
     meleeHit(enemy,player,{attack:source.attack,who:'player',dashVariant});
   }
+
+  function spinStrike(){
+    const spin=pc.spin;
+    const targets=enemies.filter(e=>e.hp>0&&distance(player,e)<=hurtReach(e,spin.range)&&!col.barriers(player,e,.001).length);
+    const boxes=crates.filter(c=>c.hp>0&&distance(player,c)<=spin.range+Math.max(c.w,c.d)*.38&&
+      !col.barriers(player,c,.001).some(o=>o.rect.source!==c));
+    const attack=player.attack*spin.powerMultiplier;
+    add('swing',player,{hit:Boolean(targets.length||boxes.length),who:'player',variant:'spin'});
+    for(const enemy of targets){meleeHit(enemy,player,{attack,who:'player'});if(finisherTarget)return;}
+    for(const box of boxes){
+      const amount=chipCrate(box,attack,t,breakBox);lastDamage={who:box.id,kind:'box',amount};add('box-hit',box,{amount,variant:'spin'});
+    }
+  }
   function enemyStrike(enemy,attack=null,{fromContact=false}={}){
     const ec=enemy.spec;
     const hit=attack?
@@ -274,9 +287,13 @@ export function createBattle(cfg,{beamSocket=()=>undefined}={}){
         stopDash();
         enter(player,'Guard',t);player.lockedYaw=player.yaw;guard.enter(pressed,t);
       }else if(input.attack&&!recoiled.has(player)&&!player.knockback){
-        player.attackLength=dash?dc.dashAttackLength:pc.attackLength;
-        player.strikeStart=dash?dc.dashStrikeStart:pc.strikeStart;
-        player.strikeEnd=dash?dc.dashStrikeEnd:pc.strikeEnd;
+        player.attackVariant=input.attack==='spin'&&pc.spin?'spin':'normal';
+        const spin=player.attackVariant==='spin'?pc.spin:null;
+        // Spin plants the player's feet; boost and movement stay with regular dash attacks.
+        if(spin)stopDash();
+        player.attackLength=spin?.length??(dash?dc.dashAttackLength:pc.attackLength);
+        player.strikeStart=spin?.strikeStart??(dash?dc.dashStrikeStart:pc.strikeStart);
+        player.strikeEnd=spin?.strikeEnd??(dash?dc.dashStrikeEnd:pc.strikeEnd);
         enter(player,'Attack',t,player.attackLength);player.lockedYaw=dash?dash.yaw:player.yaw;player.swingResolved=false;
       }else if(!dash){
         move(player,velocity,dt,cfg.player);
@@ -294,7 +311,7 @@ export function createBattle(cfg,{beamSocket=()=>undefined}={}){
     }
     if(player.state==='Attack'&&!player.swingResolved){
       const age=t-player.stateSince;
-      if(age+EPS>=player.strikeStart&&age<=player.strikeEnd+EPS){player.swingResolved=true;playerStrike();}
+      if(age+EPS>=player.strikeStart&&age<=player.strikeEnd+EPS){player.swingResolved=true;if(player.attackVariant==='spin')spinStrike();else playerStrike();}
     }
   }
 

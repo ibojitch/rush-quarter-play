@@ -6,19 +6,19 @@ import {makeAudioOutput} from './audio-output.mjs';
 import {attachSe} from './se.mjs';
 import {createCutin} from './cutin.mjs';
 import {finisherSettings} from './finisher-config.mjs';
-import {campaign,campaignSettings} from './stage-config.mjs';
+import {campaign,campaignSettings} from './stage-config.mjs?v=56bd871';
 import {createStage} from './stage.mjs';
 import {addStageScenery} from './stage-scenery.mjs';
 import {addHealingView} from './healing-view.mjs';
 import {addBossView} from './boss-view.mjs';
 import {addRobotViews} from './robot-view.mjs';
 import {attachInput} from './input.mjs';
-import {attachActions} from './action-input.mjs';
-import {createBattle} from './battle.mjs';
+import {attachActions} from './action-input.mjs?v=56bd871';
+import {createBattle} from './battle.mjs?v=56bd871';
 import {interpolate,smooth} from './simulation.mjs';
 import {createFollowCamera} from './camera.mjs';
-import {createScene} from './scene.mjs';
-import {addBattleView} from './battle-view.mjs';
+import {createScene} from './scene.mjs?v=56bd871';
+import {addBattleView} from './battle-view.mjs?v=56bd871';
 
 const $=id=>document.getElementById(id), q=new URLSearchParams(location.search),qa=q.has('qa');
 const cfg=campaignSettings(), stageEl=$('stage'), splash=$('startup');
@@ -44,7 +44,7 @@ async function start(){
   const fx=addBattleView(view.scene,cfg,player),specialView=addSpecialView(view.scene,cfg.special);
   const cutin=createCutin({parent:$('game'),onCue:name=>se.effect(name,finisherSettings.soundLevel),onDuck:n=>bgm.setDuck(n)});
   const art=new Image();art.src=finisherSettings.characterImage;
-  const dashButton=$('dash'), input=attachInput($('stick'),$('knob'),cfg.input), actions=attachActions($('attack'),$('guard'));
+  const dashButton=$('dash'), input=attachInput($('stick'),$('knob'),cfg.input), actions=attachActions($('attack'),$('guard'),{chargeSeconds:cfg.battle.player.spin.chargeSeconds});
   const dashInput=attachDash(dashButton,{available:()=>battle.dash.warts&&!stage.snapshot().inputLocked&&!cutin.snapshot().active,onCancel:()=>battle.cancelCharge()});
   let debug=false,fps=0,debugClock=0,acc=0,last=performance.now(),queued=false,introBeat=-1,lastVersion=-1,enrageBefore=false,defeatBeat=0;
   const clearInput=()=>{actions.release();input.release();dashInput.reset();queued=false;};
@@ -106,6 +106,8 @@ async function start(){
     const frozen=s.inputLocked||cutin.snapshot().active;
     $('attack').disabled=frozen;$('guard').disabled=frozen;dashButton.disabled=frozen||!dash.warts;
     $('guard').dataset.active=String(p.state==='Guard');$('guard').dataset.perfect=String(battle.justOpen);
+    $('attack').dataset.spin=actions.progress>=1?'ready':actions.progress>0?'hold':'off';
+    show($('attack-label'),actions.progress>=1?'回転斬り':'攻撃');
     $('attack').dataset.active=String(p.state==='Attack');dashButton.dataset.active=String(dash.active);
     dashButton.dataset.charge=charge.ready?'ready':charge.active?'hold':'off';dashButton.dataset.variant=dash.kind??'none';
     dashButton.style.setProperty('--dash-charge',Math.round(charge.progress*100)+'%');
@@ -156,7 +158,7 @@ async function start(){
     const s=stage.snapshot(),t=Math.min(1,Math.max(0,acc/cfg.loop.step));
     const p=interpolate(battle.player,t),b=interpolate(battle.buddy,t);
     const motionDt=cutin.snapshot().active?0:dt;
-    player.update(p,battle.player.speed,motionDt,battle.player.state,{warts:battle.dash.warts,charge:battle.charge,attackLength:battle.player.attackLength});
+    player.update(p,battle.player.speed,motionDt,battle.player.state,{warts:battle.dash.warts,charge:battle.charge,attackLength:battle.player.attackLength,spinProgress:battle.player.state==='Attack'&&battle.player.attackVariant==='spin'?Math.max(0,Math.min(1,(battle.time-battle.player.stateSince)/battle.player.attackLength)):null});
     buddy.update(b,battle.buddy.speed,motionDt,battle.buddy.state,{beamProgress:battle.beam?.progress,attackLength:battle.buddy.attackLength});
     const bpos=s.boss;
     const width=bpos?15.2:cfg.camera.viewHeight, minWidth=bpos?8.6:cfg.camera.minWidth;
@@ -199,7 +201,7 @@ async function start(){
     const lock=wasCut||before.inputLocked||s.inputLocked;
     if(lock)clearInput();
     const action=lock?{}:actions.read(),move=lock?{x:0,y:0}:input.read();
-    queued||=Boolean(action.attack);
+    queued||=action.attack;
     if(delta>0)fps=fps?fps+(1/delta-fps)*smooth(5,delta):1/delta;
     debugClock-=delta;
     if(wasCut||!['fight','travel'].includes(s.mode))acc=0;
@@ -223,7 +225,7 @@ async function start(){
   function raf(now){const dt=(now-last)/1000;last=now;if(!document.hidden)frame(dt);requestAnimationFrame(raf);}
   bgm.setTrack(stage.snapshot().music);toggleDebug(q.has('debug'));splash.hidden=true;document.documentElement.dataset.game='ready';
   if(!qa){requestAnimationFrame(raf);return;}
-  const report=()=>({stage:stage.snapshot(),time:battle.time,player:{...battle.player,motion:player.motion.state},buddy:{...battle.buddy,motion:buddy.motion.state},
+  const report=()=>({stage:stage.snapshot(),time:battle.time,player:{...battle.player,motion:player.motion.state,visibleYaw:player.group.rotation.y,spinExtension:player.motion.spinExtension},buddy:{...battle.buddy,motion:buddy.motion.state},
     enemies:battle.enemies,enemy:battle.enemy,events:battle.events,dash:battle.dash,charge:battle.charge,beam:battle.beam,rescueUsed:battle.rescueUsed,
     cutin:cutin.snapshot(),bossView:bossView.report(),music:bgm.report(),sound:se.report(),robots:robots.report(),triangles:view.renderer.info.render.triangles,
     healingView:healingView.report(),stationView:scenery.report(),drawCalls:view.renderer.info.render.calls,viewport:{w:stageEl.clientWidth,h:stageEl.clientHeight},debug,input:input.read()});
