@@ -36,7 +36,7 @@ $('sound-master').addEventListener('click',()=>{
 });
 async function start(){
   let playing=false,beamSocket;
-  $('title-hero').src=finisherSettings.characterImage;
+  $('title-hero').src=assetUrl('./assets/title-ibojitch.webp');
   if(q.get('drill')==='boss')show($('title-subtitle'),'練習：黒鉄重装機 モノリス');
   const stage=createStage({cfg,spec:campaign,makeBattle:c=>createBattle(c,{beamSocket:p=>beamSocket?.(p)}),drill:q.get('drill')==='boss'});
   const battle=stage.battle,cam={...cfg.camera},follow=createFollowCamera(cam),view=createScene(stageEl,{...cfg,world:{...cfg.world,bounds:{...campaign.bounds}}},qa);

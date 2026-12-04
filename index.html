@@ -1,24 +1,28 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>キレ次元ラッシュ / Phase 5</title><link rel="icon" href="data:,"><link rel="stylesheet" href="./style.css?v=53fff61"><link rel="stylesheet" href="./cutin.css">
+<title>キレ次元ラッシュ / Phase 5</title><link rel="icon" href="data:,"><link rel="stylesheet" href="./=1e2110a"><link rel="stylesheet" href="./cutin.css">
 <script type="importmap">{"imports":{"three":"./vendor/package/build/three.module.js","three/addons/":"./vendor/package/examples/jsm/"}}</script>
 </head><body>
 <main id="game" data-title="true" aria-label="キレ次元ラッシュ">
   <div id="stage" aria-label="3D練習フィールド"></div>
   <section id="title-screen" aria-labelledby="title-name">
     <div class="title-card">
-      <div class="title-copy"><p class="title-kicker">KIREJIGEN QUARTER</p>
-      <h2 id="title-name">キレ次元<br>ラッシュ</h2>
-      <p id="title-subtitle">第1ステージ：黒鉄の門</p>
-      <button id="start-game" type="button" disabled>ゲームを始める <span aria-hidden="true">▶</span></button>
-      <p class="title-controls">移動・攻撃・ガード・ダッシュ<br>攻撃は離して発動。長押しで回転斬り。</p></div>
-      <img id="title-hero" alt="" draggable="false">
+      <div class="title-heading">
+        <p class="title-kicker">KIREJIGEN QUARTER</p>
+        <h2 id="title-name"><span>キレ次元</span><span>ラッシュ</span></h2>
+        <p id="title-subtitle">第1ステージ：黒鉄の門</p>
+      </div>
+      <div class="title-art" aria-hidden="true"><img id="title-hero" alt="" draggable="false"></div>
+      <div class="title-launch">
+        <button id="start-game" type="button" disabled>ゲームを始める <span aria-hidden="true">▶</span></button>
+        <p class="title-controls">攻撃は離して発動。<wbr>長押しで回転斬り。</p>
+      </div>
     </div>
   </section>
   <div class="top-hud">
   <header class="hud">
     <div class="brand"><div class="series">KIREJIGEN <span>QUARTER</span></div><h1>キレ次元<wbr>ラッシュ</h1><p>第1ステージ <b>黒鉄の門</b></p></div>
-    <nav aria-label="ゲーム設定"><button id="bgm-menu" type="button" aria-expanded="false" aria-controls="bgm-panel" aria-label="音量設定"><span aria-hidden="true">♪</span><span class="bgm-menu-label"> BGM</span></button><button id="debug" type="button" aria-pressed="false" title="F2で切替">デバッグ</button><button id="reset" type="button" title="Rでリセット">リセット</button><button id="sound-master" type="button" aria-label="ゲーム音声（BGMと効果音）" aria-pressed="false"><span aria-hidden="true">♪</span> <span id="sound-state">OFF</span></button></nav>
+    <nav aria-label="ゲーム設定"><button id="bgm-menu" type="button" aria-expanded="false" aria-controls="bgm-panel" aria-label="音量設定"><span aria-hidden="true">♪</span><span class="bgm-menu-label"> BGM</span></button><button id="debug" type="button" aria-pressed="false" title="F2で切替">デバッグ</button><button id="reset" type="button" title="Rでリセット">リセット</button><button id="sound-master" type="button" aria-label="ゲーム音声（BGMと効果音）" aria-pressed="false"><span class="sound-note" aria-hidden="true">♪</span><span class="title-sound-label" aria-hidden="true">音声</span> <span id="sound-state">OFF</span></button></nav>
   </header>
   <section class="vitals" aria-label="戦闘の体力">
     <div class="vital player"><div><b>イボジッチ</b><span id="php">100 / 100</span></div><div class="track" id="phbar" role="progressbar" aria-label="イボジッチのHP"><i></i></div></div>
@@ -51,5 +55,5 @@
   <section id="result" hidden aria-live="polite"><b id="result-text"></b><button id="rematch" type="button">ステージ再挑戦</button></section>
   <div class="actions" aria-label="戦闘操作"><button id="dash" type="button" aria-label="ハゲダッシュ：押して溜め、離して発動" disabled><b id="dash-label">ダッシュ</b><small>押して離す</small></button><button id="guard" type="button" disabled><b>ガード</b><small><span class="key-hint">K · </span>長押し</small></button><button id="attack" type="button" aria-label="攻撃：離して発動、長押しで回転斬り" disabled><b id="attack-label">攻撃</b><small>J · 長押し回転</small></button></div>
   <div class="hint">WASD / 矢印キー <span>｜</span> J 離して攻撃・長押しで回転斬り / K ガード / Space ダッシュ</div>
-</main><script type="module" src="./src/main.mjs?v=53fff61"></script>
+</main><script type="module" src="./=1e2110a"></script>
 </body></html>
