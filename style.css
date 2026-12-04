@@ -336,15 +336,26 @@ button{font:inherit;cursor:pointer;color:var(--cream);border:1px solid var(--out
     --ui-text:max(.9375rem,4.2cqw);--ui-small:max(.8125rem,3.45cqw);
     --play-left:6.5cqw;--play-right:6.5cqw;--play-bottom:8cqw;
     --action-gap:2.5cqw;
-    --action-size:max(44px,28cqw);
-    --stick-size:max(52px,41cqw);
+    /* Keep thumb positions fixed while reducing the controls' footprint. */
+    --control-scale:.8;
+    --action-slot:max(44px,28cqw);
+    --stick-slot:max(52px,41cqw);
+    --action-size:max(44px,calc(var(--action-slot) * var(--control-scale)));
+    --stick-size:max(52px,calc(var(--stick-slot) * var(--control-scale)));
   }
   #game[data-title=false] #stage{inset:0;width:100%;height:100%;transform:none;}
   #game[data-title=false] .hud .brand{display:none;}
   #game[data-title=false] .hud nav{margin-inline-start:auto;}
   #play-frame .input-deck{gap:.8cqw;}
+  #play-frame #stick{margin:calc((var(--stick-slot) - var(--stick-size)) / 2);}
   #play-frame .stick-label{font-size:max(.68rem,3.45cqw);line-height:1;}
-  #play-frame .actions{gap:var(--action-gap);}
-  #play-frame .actions button{font-size:max(.8rem,5.35cqw);min-height:0;}
+  #play-frame .actions{
+    gap:var(--action-gap);
+    grid-template-columns:repeat(2,var(--action-slot));
+    grid-template-rows:repeat(2,var(--action-slot));
+    align-items:center;
+  }
+  #play-frame .actions button{font-size:max(.8rem,4.28cqw);min-height:0;}
+  #play-frame .actions small{font-size:max(.7rem,2.76cqw);}
   #play-frame .actions #guard{grid-area:1 / 1;translate:0 -9cqw;}
 }
