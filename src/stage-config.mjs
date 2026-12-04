@@ -50,14 +50,15 @@ export function campaignSettings(spec=campaign){
   cfg.healing=structuredClone(healingSettings);
   cfg.assets.boss='./assets/boss_robot.glb';
   cfg.world.bounds={...spec.bounds};
+  cfg.world.industrialEnd=spec.zones.find(z=>z.kind==='rest').enter-1.25;
   cfg.world.obstacles=[
-    {x:-5.8,z:13.7,w:2.7,d:1.8,h:1.15,kind:'fern'},
-    {x:5.8,z:12.6,w:2.3,d:2,h:1.30,kind:'stone'},
-    {x:0,z:18.6,w:3.2,d:1.35,h:1,kind:'stone'},
-    {x:-2.4,z:24.0,w:1.65,d:1.4,h:.9,kind:'stone'},
-    {x:7.6,z:30.3,w:2.7,d:1.85,h:1.3,kind:'stone'},
-    {x:-6.4,z:47.0,w:2.3,d:1.45,h:1.0,kind:'fern'},
-    {x:6.1,z:49.8,w:2.7,d:2,h:1.3,kind:'stone'},
+    {x:-5.8,z:13.7,districtProp:'firmware',w:2.7,d:1.8,h:1.15,kind:'fern'},
+    {x:5.8,z:12.6,districtProp:'cargo',w:2.3,d:2,h:1.30,kind:'stone'},
+    {x:0,z:18.6,districtProp:'barrier',w:3.2,d:1.35,h:1,kind:'stone'},
+    {x:-2.4,z:24.0,districtProp:'firmware',w:1.65,d:1.4,h:.9,kind:'stone'},
+    {x:7.6,z:30.3,districtProp:'cargo',w:2.7,d:1.85,h:1.3,kind:'stone'},
+    {x:-6.4,z:47.0,districtProp:'firmware',w:2.3,d:1.45,h:1.0,kind:'fern'},
+    {x:6.1,z:49.8,districtProp:'cargo',w:2.7,d:2,h:1.3,kind:'stone'},
     {x:-7.65,z:73.35,w:2.05,d:2.55,h:1.40,kind:'stone',visual:'foundry-cargo'},
     {x:7.5,z:78.0,w:2.2,d:2.4,h:1.40,kind:'stone',visual:'foundry-cargo'}
   ];

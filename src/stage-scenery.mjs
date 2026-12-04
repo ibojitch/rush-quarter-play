@@ -80,7 +80,7 @@ export function addStageScenery(scene,spec,cfg){
     stations.push({node,deck,lamps,channels,sign,status:null});
   }
 
-  for(let z=35.5;z<86;z+=2.7){
+  for(let z=cfg?.world.industrialEnd??35.5;z<86;z+=2.7){
     for(const x of [-2.12,2.12])plane(rails,pale,x,z,.075,1.13);
     const m=plane(rails,pale,0,z,.2,.68);
     m.rotation.z=.66;

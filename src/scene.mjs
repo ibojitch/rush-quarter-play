@@ -36,9 +36,9 @@ function field(scene,world){
   const path=material(0x629883), edge=material(0x8ad0af), marks=material(0xb4debd);
   surface(4.25,d-.22,path,0,.003,mz,scene);
   for(const x of [-2.13,2.13])surface(.035,d-.28,edge,x,.006,mz,scene);
-  const grid=[];
-  for(let x=b.minX;x<=b.maxX+.01;x+=world.grid)grid.push(x,.015,b.minZ,x,.015,b.maxZ);
-  for(let z=b.minZ;z<=b.maxZ+.01;z+=world.grid)grid.push(b.minX,.015,z,b.maxX,.015,z);
+  const grid=[],gridStart=world.industrialEnd??b.minZ;
+  for(let x=b.minX;x<=b.maxX+.01;x+=world.grid)grid.push(x,.015,gridStart,x,.015,b.maxZ);
+  for(let z=gridStart;z<=b.maxZ+.01;z+=world.grid)grid.push(b.minX,.015,z,b.maxX,.015,z);
   lineSegments(grid,0x568b7e,scene);
   const frame=[];
   for(const y of [.045,.11]){
@@ -52,12 +52,13 @@ function field(scene,world){
      -.27,0,-.19,0,0,.18,0,0,.07,.27,0,-.19,0,0,.07,0,0,.18],3));
   chevronGeo.computeVertexNormals();
   const chevronMat=new THREE.MeshBasicMaterial({color:0xb5e1c2,side:THREE.DoubleSide});
-  for(let z=2;z<34;z+=3.2)piece(chevronGeo,chevronMat,0,.02,z,scene);
-  for(const x of [-3.55,3.55])for(let z=1;z<35;z+=3.1)surface(.2,.38,marks,x,.02,z,scene);
+  for(let z=world.industrialEnd??2;z<34;z+=3.2)piece(chevronGeo,chevronMat,0,.02,z,scene);
+  for(const x of [-3.55,3.55])for(let z=world.industrialEnd??1;z<35;z+=3.1)surface(.2,.38,marks,x,.02,z,scene);
   const lip=material(0x2f514d), rocks=material(0x718aa4), rockTop=material(0xafc3c8);
   const pots=material(0x627b77), plant=material(0x9bc39b), plantBright=material(0xb1d6a3);
   const cargoShell=material(0x6e5953), cargoFrame=material(0x3d4d59), cargoEdge=material(0x9e8b64);
   for(const o of world.obstacles){
+    if(o.districtProp)continue; // District meshes use these exact collider dimensions.
     const g=new THREE.Group();g.position.set(o.x,0,o.z);scene.add(g);
     if(o.visual==='foundry-cargo'){
       const box=(w,h,d,mat,x,y,z)=>piece(new THREE.BoxGeometry(w,h,d),mat,x,y,z,g);

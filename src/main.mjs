@@ -6,9 +6,10 @@ import {makeAudioOutput} from './audio-output.mjs';
 import {attachSe} from './se.mjs?v=53fff61';
 import {createCutin} from './cutin.mjs';
 import {finisherSettings} from './finisher-config.mjs';
-import {campaign,campaignSettings} from './stage-config.mjs?v=e873168';
+import {campaign,campaignSettings} from './stage-config.mjs?v=a17b780';
 import {createStage} from './stage.mjs';
-import {addFoundry,addStageScenery} from './stage-scenery.mjs?v=e873168';
+import {addFoundry,addStageScenery} from './stage-scenery.mjs?v=a17b780';
+import {addIndustrialDistrict} from './industrial-district.mjs?v=a17b780';
 import {addHealingView} from './healing-view.mjs';
 import {addBossView} from './boss-view.mjs';
 import {addRobotViews} from './robot-view.mjs';
@@ -17,7 +18,7 @@ import {attachActions} from './action-input.mjs?v=56bd871';
 import {createBattle} from './battle.mjs?v=56bd871';
 import {interpolate,smooth} from './simulation.mjs';
 import {createFollowCamera} from './camera.mjs';
-import {createScene} from './scene.mjs?v=e873168';
+import {createScene} from './scene.mjs?v=a17b780';
 import {addBattleView} from './battle-view.mjs?v=56bd871';
 
 const $=id=>document.getElementById(id), q=new URLSearchParams(location.search),qa=q.has('qa');
@@ -42,6 +43,7 @@ async function start(){
   if(q.get('drill')==='boss')show($('title-subtitle'),'練習：黒鉄重装機 モノリス');
   const stage=createStage({cfg,spec:campaign,makeBattle:c=>createBattle(c,{beamSocket:p=>beamSocket?.(p)}),drill:q.get('drill')==='boss'});
   const battle=stage.battle,cam={...cfg.camera},follow=createFollowCamera(cam),view=createScene(stageEl,{...cfg,world:{...cfg.world,bounds:{...campaign.bounds}}},qa);
+  const district=addIndustrialDistrict(view.scene,campaign,cfg.world.obstacles);
   const scenery=addStageScenery(view.scene,campaign,cfg);
   const healingView=addHealingView(view.scene,stageEl,cfg);
   function resize(){const w=stageEl.clientWidth,h=stageEl.clientHeight;if(w&&h){follow.resize(w,h);view.resize(w,h);}}
@@ -261,7 +263,7 @@ async function start(){
   const report=()=>({playing,soundOn,stage:stage.snapshot(),time:battle.time,player:{...battle.player,motion:player.motion.state,visibleYaw:player.group.rotation.y,spinExtension:player.motion.spinExtension},buddy:{...battle.buddy,motion:buddy.motion.state},
     enemies:battle.enemies,enemy:battle.enemy,events:battle.events,dash:battle.dash,charge:battle.charge,beam:battle.beam,rescueUsed:battle.rescueUsed,
     cutin:cutin.snapshot(),bossView:bossView.report(),music:bgm.report(),sound:se.report(),robots:robots.report(),triangles:view.renderer.info.render.triangles,
-    healingView:healingView.report(),stationView:scenery.report(),foundry,drawCalls:view.renderer.info.render.calls,viewport:{w:game.clientWidth,h:game.clientHeight},renderSize:{w:stageEl.clientWidth,h:stageEl.clientHeight},orientationPaused:sideways.matches,debug,input:input.read()});
+    healingView:healingView.report(),stationView:scenery.report(),foundry,district,drawCalls:view.renderer.info.render.calls,viewport:{w:game.clientWidth,h:game.clientHeight},renderSize:{w:stageEl.clientWidth,h:stageEl.clientHeight},orientationPaused:sideways.matches,debug,input:input.read()});
   window.__rushQA={report,reset,jump,
     advance(seconds,rate=60){if(!Number.isFinite(seconds)||seconds<0||seconds>15||![30,60,120].includes(rate))throw Error('bad QA step');
       for(let i=0,n=Math.round(seconds*rate);i<n;i++)frame(1/rate,i===n-1);return report();},
