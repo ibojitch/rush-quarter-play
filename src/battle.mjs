@@ -22,7 +22,8 @@ export function createBattle(cfg,{beamSocket=()=>undefined}={}){
   const pc=cfg.battle.player, bc=cfg.battle.buddy, dc=cfg.special.dash, lc=cfg.special.beam;
   const ac=cfg.group.buddyAttack, kc=cfg.knockback;
   const recoiled=new Set();
-  let attackReady,seed,finisherTarget;
+  const rescueCfg=cfg.special.rescueBeam;
+  let attackReady,seed,finisherTarget,rescueUsed;
   function nextAllyAttack(){
     seed=(Math.imul(seed,1664525)+1013904223)>>>0;
     return t+ac.intervalMin+(ac.intervalMax-ac.intervalMin)*(seed/4294967296);
@@ -55,7 +56,7 @@ export function createBattle(cfg,{beamSocket=()=>undefined}={}){
     return true;
   }
   function reset(){
-    t=0;id=0;events=[];finisherTarget=null;recoiled.clear();
+    t=0;id=0;events=[];finisherTarget=null;rescueUsed=false;recoiled.clear();
     // Reproducible random spacing across framerates and playtest resets.
     seed=cfg.buddyAttackSeed??0x5a17d3;attackReady=nextAllyAttack();lastDamage=null;outcome=null;buddyMode='Idle';side=-1;yieldUntil=0;
     crates=makeCrates(cfg.special.crates);dash=null;beam=null;beamView=null;nextWarts=null;charge=null;
@@ -83,6 +84,7 @@ export function createBattle(cfg,{beamSocket=()=>undefined}={}){
     const amount=Math.min(hp,Math.max(0,player.maxHP-player.hp));
     if(amount>0){
       player.hp=Math.min(player.maxHP,player.hp+amount);
+      rearmRescue();
       add('heal',player,{amount,kind,itemId});
     }
     return amount;
@@ -179,11 +181,26 @@ export function createBattle(cfg,{beamSocket=()=>undefined}={}){
     cancelCharge(); // Blocked releases are discarded, never buffered.
     if(!input.guard&&free(player.state)&&!recoiled.has(player)&&!player.knockback)startDash(velocity,kind);
   }
+  function fireBeam(kind,targets,source,targetId){
+    beam=startBeam(buddy,targets,t,lc);
+    Object.assign(beam,{kind,source});
+    buddy.yaw=buddy.prevYaw=beam.yaw;buddy.speed=0;buddy.swingResolved=true;enter(buddy,'BeamAttack',t,lc.seconds);
+    add('beam',buddy,{yaw:beam.yaw,variant:kind,source,targetId});
+  }
   function startCoop(){
     if(!dash||dash.used||beam)return;
-    dash.used=true;beam=startBeam(buddy,[...enemies,...practice],t,lc);beam.kind=dash.kind;
-    buddy.yaw=buddy.prevYaw=beam.yaw;buddy.speed=0;buddy.swingResolved=true;enter(buddy,'BeamAttack',t,lc.seconds);
-    add('beam',buddy,{yaw:beam.yaw,variant:beam.kind});
+    dash.used=true;fireBeam(dash.kind,[...enemies,...practice],'dash');
+  }
+  function rearmRescue(){
+    if(rescueCfg&&player.hp>=player.maxHP*rescueCfg.rearmRatio)rescueUsed=false;
+  }
+  function tryRescue(){
+    if(!rescueCfg||rescueUsed||beam||player.hp<=0||player.hp>player.maxHP*rescueCfg.triggerRatio)return;
+    const target=closest();
+    if(!target)return;
+    rescueUsed=true;
+    // Target selection is relative to Ibojitch; the ray still starts at Kirejitch.
+    fireBeam('super',[target],'rescue',target.id);
   }
   function breakBox(c){solid=col.solids;add('box-break',c,{box:c.id});}
   function beamTick(dt){
@@ -200,7 +217,7 @@ export function createBattle(cfg,{beamSocket=()=>undefined}={}){
     if(!beam)return;
     if(t+EPS>=active.end){beam=null;beamView=null;enter(buddy,'Idle',t);return;}
     const origin=sample(t);
-    beamView={kind:active.kind,origin,len:beamReach(origin,active.dir,lc.range,cfg.world.obstacles,crates),yaw:active.yaw,
+    beamView={kind:active.kind,source:active.source,origin,len:beamReach(origin,active.dir,lc.range,cfg.world.obstacles,crates),yaw:active.yaw,
       remaining:active.end-t,progress:Math.max(0,(t-active.start)/lc.seconds),radius:lc.radius};
   }
 
@@ -294,7 +311,7 @@ export function createBattle(cfg,{beamSocket=()=>undefined}={}){
   function allyStrike(){
     const e=allyTarget(buddy.lockedYaw);
     add('swing',buddy,{hit:Boolean(e),who:'buddy'});
-    if(e)meleeHit(e,buddy,{attack:player.attack*ac.attackRatio,who:'buddy'});
+    if(e)meleeHit(e,buddy,{attack:ac.attackBase*ac.attackRatio,who:'buddy'});
   }
   function buddyTick(dt,input){
     if(beam){buddyMode='BeamAttack';return;}
@@ -364,19 +381,21 @@ export function createBattle(cfg,{beamSocket=()=>undefined}={}){
       t+=dt;
       for(const a of actors){a.px=a.x;a.pz=a.z;a.prevYaw=a.yaw;a.speed=0;}
       if(outcome)return;
+      rearmRescue();
       solid=col.solids;advanceKnockbacks(dt);updateWarts();playerTick(input,dt);
       if(outcome||finisherTarget||startEnrage(boss))return;
       if(cfg.scenario!=='beam'){
         const ctx={t,p:player,col,move,steer,emit:add,strike:enemyStrike,all,cfg};
         for(const e of enemies){if(isBoss(e))bossTick(e,ctx,dt);else robotTick(e,ctx,dt);if(outcome||finisherTarget)return;}
       }
+      tryRescue();
       beamTick(dt);if(!outcome&&!finisherTarget&&startEnrage(boss))return;
       if(!outcome&&!finisherTarget&&cfg.scenario!=='beam'){buddyTick(dt,input);if(!outcome&&!finisherTarget)startEnrage(boss);}
     },
     get finisherPending(){return finisherTarget?{targetId:finisherTarget.id,time:t}:null},
     get boss(){return findBoss()},get inEnrage(){return findBoss()?.state==='Enrage'},get time(){return t},get player(){return player},get buddy(){return buddy},get enemies(){return enemies},
     get enemy(){return closest()??enemies[0]},get living(){return enemies.filter(e=>e.hp>0).length},
-    get practice(){return practice},get crates(){return crates},get beam(){return beamView},
+    get practice(){return practice},get crates(){return crates},get beam(){return beamView},get rescueUsed(){return rescueUsed},
     get charge(){
       const seconds=Math.max(0,t-(charge?.start??t));
       return {active:Boolean(charge),seconds,ready:charge?.ready??false,progress:charge?Math.min(1,seconds/Math.max(EPS,dc.chargeSeconds)):0};

@@ -127,7 +127,7 @@ async function start(){
     else if(s.mode==='travel'&&s.cleared>0){msg='区画突破！ 画面奥へ';kind='just';}
     else if(boss?.state==='Overheat'){msg='OVERHEAT！ いまが攻撃のチャンス';kind='warning';}
     else if(boss?.attackStage==='windup'){msg=({Punch:'巨腕パンチ',SpinAttack:'回転攻撃',GroundSlam:'地面叩きつけ',Charge:'突進攻撃'})[boss.state]??'！攻撃予兆';kind='warning';}
-    else if(battle.beam){msg=battle.beam.kind==='super'?'スーパーキレビーム！':'キレビーム！';kind=battle.beam.kind==='super'?'super-beam':'beam';}
+    else if(battle.beam){msg=battle.beam.source==='rescue'?'キレジッチの救援！':battle.beam.kind==='super'?'スーパーキレビーム！':'キレビーム！';kind=battle.beam.kind==='super'?'super-beam':'beam';}
     else{
       const event=battle.events.findLast(x=>['just','guard','hit'].includes(x.type));
       if(event&&battle.time-event.time<.75){
@@ -224,7 +224,7 @@ async function start(){
   bgm.setTrack(stage.snapshot().music);toggleDebug(q.has('debug'));splash.hidden=true;document.documentElement.dataset.game='ready';
   if(!qa){requestAnimationFrame(raf);return;}
   const report=()=>({stage:stage.snapshot(),time:battle.time,player:{...battle.player,motion:player.motion.state},buddy:{...battle.buddy,motion:buddy.motion.state},
-    enemies:battle.enemies,enemy:battle.enemy,events:battle.events,dash:battle.dash,charge:battle.charge,beam:battle.beam,
+    enemies:battle.enemies,enemy:battle.enemy,events:battle.events,dash:battle.dash,charge:battle.charge,beam:battle.beam,rescueUsed:battle.rescueUsed,
     cutin:cutin.snapshot(),bossView:bossView.report(),music:bgm.report(),sound:se.report(),robots:robots.report(),triangles:view.renderer.info.render.triangles,
     healingView:healingView.report(),stationView:scenery.report(),drawCalls:view.renderer.info.render.calls,viewport:{w:stageEl.clientWidth,h:stageEl.clientHeight},debug,input:input.read()});
   window.__rushQA={report,reset,jump,

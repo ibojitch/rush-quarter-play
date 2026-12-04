@@ -15,7 +15,7 @@ export const arenaSettings={
   knockback:{diameterFraction:.25,seconds:.15,normal:1,dash:2.5,superDash:4,buddy:.67,enemy:1,just:1.5,guard:.25,beam:0},
   assets:{...phase3.assets,robot:'./assets/noa_biped.glb'}, robotTypes,
   group:{thinkJitter:.087,laneAhead:.7,scoutFront:1.10,scoutRadius:3.4,routeSeconds:.50,blockedSeconds:.20,avoidSeconds:.88,
-    buddyAttack:{attackRatio:2/3,intervalMin:2,intervalMax:4,range:1.72,attackAngle:102,length:.90,strikeAt:.40,returnDistance:2.45},
+    buddyAttack:{attackBase:phase3.battle.player.attack,attackRatio:2/3,intervalMin:2,intervalMax:4,range:1.72,attackAngle:102,length:.90,strikeAt:.40,returnDistance:2.45},
     buddyYieldRange:2.1,buddyFallBack:.54,buddySide:1.64,buddyPassTime:.30}
 };
 export const settingsFor=(name)=>scenarioSettings(arenaSettings,name);

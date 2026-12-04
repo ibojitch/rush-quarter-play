@@ -23,6 +23,9 @@ export const campaign={
 export function campaignSettings(spec=campaign){
   const cfg=structuredClone(arenaSettings);
   cfg.scenario='travel';cfg.enemies=[];cfg.robotTypes.boss=structuredClone(bossSpec);
+  cfg.battle.player.attack*=2;
+  cfg.special.rescueBeam={triggerRatio:.20,rearmRatio:.50};
+  Object.assign(cfg.special.dash,{baldDefenseMultiplier:.80,regrowthSeconds:.50});
   cfg.healing=structuredClone(healingSettings);
   cfg.assets.boss='./assets/boss_robot.glb';
   cfg.world.bounds={...spec.bounds};
