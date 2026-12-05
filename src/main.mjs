@@ -4,8 +4,9 @@ import {addSpecialView} from './special-view.mjs';
 import {attachBgm} from './bgm.mjs?v=53fff61';
 import {makeAudioOutput} from './audio-output.mjs';
 import {attachSe} from './se.mjs?v=53fff61';
+import {addUnpoFinisher,unpoTiming} from './unpo-finisher-view.mjs';
 import {createCutin} from './cutin.mjs';
-import {finisherSettings} from './finisher-config.mjs';
+import {finisherSettings} from './finisher-config.mjs?v=44e5140';
 import {campaign,campaignSettings} from './stage-config.mjs?v=a17b780';
 import {createStage} from './stage.mjs';
 import {addFoundry,addStageScenery} from './stage-scenery.mjs?v=a17b780';
@@ -57,22 +58,27 @@ async function start(){
   beamSocket=buddy.beamSocket;
   const fx=addBattleView(view.scene,cfg,player),specialView=addSpecialView(view.scene,cfg.special);
   const cutin=createCutin({parent:$('game'),onCue:name=>se.effect(name,finisherSettings.soundLevel),onDuck:n=>bgm.setDuck(n)});
+  const unpo=addUnpoFinisher(view.scene);
+  let unpoTarget=null,unpoFired=false;
+  const emitter=buddy.group.getObjectByName('BeamOrigin');
   const art=new Image();art.src=finisherSettings.characterImage;
   const dashButton=$('dash'), input=attachInput($('stick'),$('knob'),cfg.input), actions=attachActions($('attack'),$('guard'),{chargeSeconds:cfg.battle.player.spin.chargeSeconds});
   const dashInput=attachDash(dashButton,{available:()=>battle.dash.warts&&!stage.snapshot().inputLocked&&!cutin.snapshot().active,onCancel:()=>battle.cancelCharge()});
   let debug=false,fps=0,debugClock=0,acc=0,last=performance.now(),queued=false,introBeat=-1,lastVersion=-1,enrageBefore=false,defeatBeat=0;
   const clearInput=()=>{actions.release();input.release();dashInput.reset();queued=false;};
   function playFinisher(complete=false){
-    if(!cutin.play(finisherSettings,()=>{clearInput();acc=0;if(complete)stage.completeFinisher();}))return false;
-    clearInput();acc=0;return true;
+    if(!cutin.play(finisherSettings,()=>{unpoTarget=null;clearInput();acc=0;if(complete)stage.completeFinisher();}))return false;
+    const boss=stage.snapshot().boss,p=battle.player,f=follow.basis.forward;
+    unpoTarget=boss?{x:boss.x,z:boss.z,y:1.75}:{x:p.x+f.x*3.2,z:p.z+f.z*3.2,y:1.55};
+    unpoFired=false;clearInput();acc=0;return true;
   }
   function reset(){
-    cutin.cancel();se.reset();stage.reset();healingView.reset();clearInput();acc=0;introBeat=-1;lastVersion=-1;defeatBeat=0;enrageBefore=false;
+    cutin.cancel();unpoTarget=null;se.reset();stage.reset();healingView.reset();clearInput();acc=0;introBeat=-1;lastVersion=-1;defeatBeat=0;enrageBefore=false;
     player.motion.reset();buddy.motion.reset();fx.reset();robots.reset();bossView.reset();
     bgm.setTrack(stage.snapshot().music);follow.update(battle.player,0,true);render(0);
   }
   function jump(id){
-    cutin.cancel();clearInput();fx.reset();robots.reset();bossView.reset();
+    cutin.cancel();unpoTarget=null;clearInput();fx.reset();robots.reset();bossView.reset();
     const cursor=id==='start'?0:(battle.events.at(-1)?.id??0);
     if(!stage.jump(id))return false;
     healingView.reset(cursor);
@@ -171,23 +177,31 @@ async function start(){
   function render(dt,draw=true){
     const s=stage.snapshot(),t=Math.min(1,Math.max(0,acc/cfg.loop.step));
     const p=interpolate(battle.player,t),b=interpolate(battle.buddy,t);
-    const motionDt=cutin.snapshot().active?0:dt;
-    player.update(p,battle.player.speed,motionDt,battle.player.state,{warts:battle.dash.warts,charge:battle.charge,attackLength:battle.player.attackLength,spinProgress:battle.player.state==='Attack'&&battle.player.attackVariant==='spin'?Math.max(0,Math.min(1,(battle.time-battle.player.stateSince)/battle.player.attackLength)):null});
-    buddy.update(b,battle.buddy.speed,motionDt,battle.buddy.state,{beamProgress:battle.beam?.progress,attackLength:battle.buddy.attackLength});
+    const cinematic=cutin.snapshot();
+    const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const shot=cinematic.active&&unpoTarget&&!reduced?unpo.pose(cinematic.time,unpoTarget,follow.basis):null;
+    const motionDt=cinematic.active?0:dt;
+    if(shot){
+      player.update(shot.p,0,0,'Attack',{warts:true,spinProgress:shot.swing});
+      buddy.update(shot.b,0,0,'BeamAttack',{beamProgress:shot.beamPose});
+    }else{
+      player.update(p,battle.player.speed,motionDt,battle.player.state,{warts:battle.dash.warts,charge:battle.charge,attackLength:battle.player.attackLength,spinProgress:battle.player.state==='Attack'&&battle.player.attackVariant==='spin'?Math.max(0,Math.min(1,(battle.time-battle.player.stateSince)/battle.player.attackLength)):null});
+      buddy.update(b,battle.buddy.speed,motionDt,battle.buddy.state,{beamProgress:battle.beam?.progress,attackLength:battle.buddy.attackLength});
+    }
     const bpos=s.boss;
-    const width=bpos?15.2:cfg.camera.viewHeight, minWidth=bpos?8.6:cfg.camera.minWidth;
+    const width=shot?9.1:bpos?15.2:cfg.camera.viewHeight, minWidth=shot?6.6:bpos?8.6:cfg.camera.minWidth;
     if(cam.viewHeight!==width||cam.minWidth!==minWidth){cam.viewHeight=width;cam.minWidth=minWidth;resize();}
-    cam.targetY=bpos?.85:cfg.camera.targetY;
+    cam.targetY=shot?1.05:bpos?.85:cfg.camera.targetY;
     const dist=bpos?Math.hypot(bpos.x-p.x,bpos.z-p.z):0;
     const mix=bpos?(s.mode==='intro'?.52:Math.max(.24,Math.min(.49,dist*.049))):0;
     const focus=bpos?{x:p.x+Math.max(-4.3,Math.min(4.3,(bpos.x-p.x)*mix)),z:p.z+Math.max(-5.0,Math.min(5.0,(bpos.z-p.z)*mix))}:p;
-    follow.update(focus,dt);
+    follow.update(shot?{x:shot.focus.x-follow.basis.forward.x*cam.lead,z:shot.focus.z-follow.basis.forward.z*cam.lead}:focus,dt,Boolean(shot));
     scenery.render(s);robots.render(battle,t,dt,debug);bossView.render(battle,t,dt,debug,s);
     if(draw){
       const n=bossView.report().cameraShake??0;
       if(n&&!matchMedia('(prefers-reduced-motion: reduce)').matches)follow.camera.position.x+=.075*n*Math.sin(performance.now()*.049);
       healingView.render({items:s.items,events:battle.events,player:p,camera:follow.camera,dt:motionDt});
-      fx.render(battle,t,debug);specialView.render(battle,debug);view.renderer.render(view.scene,follow.camera);status(s);
+      fx.render(battle,t,debug);specialView.render(battle,debug);unpo.draw(cinematic.time,shot,emitter);view.renderer.render(view.scene,follow.camera);status(s);
       if(debug&&debugClock<=0){debugInfo(s);debugClock=cfg.debug.refreshSeconds;}
     }
   }
@@ -211,6 +225,10 @@ async function start(){
     if(!playing||sideways.matches){clearInput();return;}
     const delta=Math.max(0,Math.min(raw,cfg.loop.maxDelta)),before=stage.snapshot(),wasCut=cutin.snapshot().active;
     cutin.step(Math.max(0,raw));
+    const beat=cutin.snapshot();
+    if(unpoTarget&&!unpoFired&&beat.time>=unpoTiming.beam){
+      unpoFired=true;se.effect('superBeam',.8);
+    }
     if(!wasCut)stage.advancePresentation(Math.max(0,raw));
     let s=stage.snapshot();
     const lock=wasCut||before.inputLocked||s.inputLocked;
@@ -262,7 +280,7 @@ async function start(){
   if(!qa){requestAnimationFrame(raf);return;}
   const report=()=>({playing,soundOn,stage:stage.snapshot(),time:battle.time,player:{...battle.player,motion:player.motion.state,visibleYaw:player.group.rotation.y,spinExtension:player.motion.spinExtension},buddy:{...battle.buddy,motion:buddy.motion.state},
     enemies:battle.enemies,enemy:battle.enemy,events:battle.events,dash:battle.dash,charge:battle.charge,beam:battle.beam,rescueUsed:battle.rescueUsed,
-    cutin:cutin.snapshot(),bossView:bossView.report(),music:bgm.report(),sound:se.report(),robots:robots.report(),triangles:view.renderer.info.render.triangles,
+    cutin:cutin.snapshot(),unpoFinisher:unpo.report(),bossView:bossView.report(),music:bgm.report(),sound:se.report(),robots:robots.report(),triangles:view.renderer.info.render.triangles,
     healingView:healingView.report(),stationView:scenery.report(),foundry,district,drawCalls:view.renderer.info.render.calls,viewport:{w:game.clientWidth,h:game.clientHeight},renderSize:{w:stageEl.clientWidth,h:stageEl.clientHeight},orientationPaused:sideways.matches,debug,input:input.read()});
   window.__rushQA={report,reset,jump,
     advance(seconds,rate=60){if(!Number.isFinite(seconds)||seconds<0||seconds>15||![30,60,120].includes(rate))throw Error('bad QA step');
