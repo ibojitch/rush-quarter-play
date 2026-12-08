@@ -154,8 +154,9 @@ async function start(){
     else{
       const event=battle.events.findLast(x=>['just','guard','hit'].includes(x.type));
       if(event&&battle.time-event.time<.75){
-        msg=event.type==='just'?'ジャストガード！':event.type==='guard'?'ガード · '+event.amount+' ダメージ':
-          (event.target==='player'?'−'+event.amount+' HP':'敵に '+event.amount+' ダメージ');
+        const amount=Math.round(event.amount);
+        msg=event.type==='just'?'ジャストガード！':event.type==='guard'?'ガード · '+amount+' ダメージ':
+          (event.target==='player'?'−'+amount+' HP':'敵に '+amount+' ダメージ');
         kind=event.type;
       }
     }
