@@ -22,7 +22,8 @@ export function cutinTimeline(options={}){
   t.dim=positive(t.dim,.05);t.character=positive(t.character,.15);
   let previous=0;
   for(const k of ['enter','impact','settle','exit','fade','end']){
-    t[k]=Math.max(previous,positive(t[k],finisherDefaults.timeline[k]));
+    const explicitHold=k==='exit'&&options.centerHold>0;
+    t[k]=explicitHold?previous+positive(options.centerHold,0):Math.max(previous,positive(t[k],finisherDefaults.timeline[k]));
     previous=t[k];
   }
   return t;
@@ -117,7 +118,9 @@ export function createCutin({parent=document.querySelector('#game'),onCue=()=>{}
     step(dt){
       const c=current;
       if(!c||!(dt>=0)||!Number.isFinite(dt))return;
-      c.time=Math.min(c.t.end,c.time+dt);
+      const next=Math.min(c.t.end,c.time+dt);
+      // A slow frame may skip the entry, but must show a settled caption before timing the hold.
+      c.time=c.o.centerHold>0&&c.time<c.t.settle&&next>=c.t.settle?c.t.settle:next;
       if(!c.playedImpact&&c.time+1e-8>=c.t.impact){
         c.playedImpact=true;if(c.o.sounds.impact)onCue(c.o.sounds.impact);
       }
