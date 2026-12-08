@@ -1,4 +1,4 @@
-import {assetUrl} from './asset-url.mjs';
+import {assetUrl} from './asset-url.mjs?v=cast-refresh-1';
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clamp,interpolate} from './simulation.mjs';
@@ -263,7 +263,7 @@ export async function addBossView(scene,cfg){
       if(w.mesh.visible){w.mesh.scale.setScalar(w.size*(.14+.86*(1-(1-p)**2)));w.mesh.material.opacity=.76*(1-p)**1.45;}
     }
   }
-  return {render:draw,reset:fullReset,
+  return {render:draw,reset:fullReset,chest(){return root.visible?world('Chest'):null;},
     report(){return {visible:root.visible,position:root.position.toArray(),dimensions:dims.toArray(),modelScale,
       clip:clipName,clipProgress:clipAt,phase,healthPose,activeAttack,warning,sparks,smoke:smokes,cameraShake,
       socketNames:Object.keys(sockets),boneCount:boneNames.size,clips:[...clips.keys()],

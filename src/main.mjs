@@ -1,18 +1,18 @@
-import {assetUrl} from './asset-url.mjs';
+import {assetUrl} from './asset-url.mjs?v=cast-refresh-1';
 import {attachDash} from './dash-input.mjs';
 import {addSpecialView} from './special-view.mjs';
 import {attachBgm} from './bgm.mjs?v=53fff61';
 import {makeAudioOutput} from './audio-output.mjs';
 import {attachSe} from './se.mjs?v=boss-finale-1';
-import {addUnpoFinisher,unpoTiming} from './unpo-finisher-view.mjs';
+import {addUnpoFinisher,unpoTiming} from './unpo-finisher-view.mjs?v=cast-refresh-1';
 import {createCutin} from './cutin.mjs?v=boss-hold-1';
-import {finisherSettings} from './finisher-config.mjs?v=boss-hold-1';
+import {finisherSettings} from './finisher-config.mjs?v=cast-refresh-1';
 import {campaign,campaignSettings} from './stage-config.mjs?v=a17b780';
 import {createStage} from './stage.mjs';
 import {addFoundry,addStageScenery} from './stage-scenery.mjs?v=a17b780';
 import {addIndustrialDistrict} from './industrial-district.mjs?v=a17b780';
 import {addHealingView} from './healing-view.mjs';
-import {addBossView} from './boss-view.mjs';
+import {addBossView} from './boss-view.mjs?v=cast-refresh-1';
 import {addRobotViews} from './robot-view.mjs';
 import {attachInput} from './input.mjs';
 import {attachActions} from './action-input.mjs?v=56bd871';
@@ -51,7 +51,7 @@ async function start(){
   resize();new ResizeObserver(resize).observe(stageEl);
   follow.update(battle.player,0,true);
   const [player,buddy,robots,bossView,foundry]=await Promise.all([
-    view.actor(assetUrl(cfg.assets.player),cfg.player.radius,0xf6b6ff,true),view.actor(assetUrl(cfg.assets.buddy),cfg.buddy.radius,0xffda85),
+    view.actor(assetUrl(cfg.assets.player,'cast-refresh-1'),cfg.player.radius,0xf6b6ff,true),view.actor(assetUrl(cfg.assets.buddy,'cast-refresh-1'),cfg.buddy.radius,0xffda85),
     addRobotViews(view.scene,cfg,battle),addBossView(view.scene,cfg),
     addFoundry(view.scene,campaign.zones.find(zone=>zone.kind==='boss'))
   ]);
@@ -59,7 +59,7 @@ async function start(){
   const fx=addBattleView(view.scene,cfg,player),specialView=addSpecialView(view.scene,cfg.special);
   const cutin=createCutin({parent:$('game'),onCue:name=>se.effect(name,finisherSettings.soundLevel),onDuck:n=>bgm.setDuck(n)});
   const unpo=addUnpoFinisher(view.scene);
-  let unpoTarget=null,unpoFired=false;
+  let unpoTarget=null;
   const emitter=buddy.group.getObjectByName('BeamOrigin');
   const art=new Image();art.src=finisherSettings.characterImage;
   const dashButton=$('dash'), input=attachInput($('stick'),$('knob'),cfg.input), actions=attachActions($('attack'),$('guard'),{chargeSeconds:cfg.battle.player.spin.chargeSeconds});
@@ -69,8 +69,8 @@ async function start(){
   function playFinisher(complete=false){
     if(!cutin.play(finisherSettings,()=>{unpoTarget=null;clearInput();acc=0;if(complete)stage.completeFinisher();}))return false;
     const boss=stage.snapshot().boss,p=battle.player,f=follow.basis.forward;
-    unpoTarget=boss?{x:boss.x,z:boss.z,y:1.75}:{x:p.x+f.x*3.2,z:p.z+f.z*3.2,y:1.55};
-    unpoFired=false;clearInput();acc=0;return true;
+    unpoTarget=boss?{x:boss.x,z:boss.z,y:1.75,radius:boss.radius}:{x:p.x+f.x*3.2,z:p.z+f.z*3.2,y:1.55};
+    clearInput();acc=0;return true;
   }
   function reset(){
     cutin.cancel();unpoTarget=null;se.reset();stage.reset();healingView.reset();clearInput();acc=0;introBeat=-1;defeatBeat=0;enrageBefore=false;
@@ -201,7 +201,9 @@ async function start(){
       const n=bossView.report().cameraShake??0;
       if(n&&!matchMedia('(prefers-reduced-motion: reduce)').matches)follow.camera.position.x+=.075*n*Math.sin(performance.now()*.049);
       healingView.render({items:s.items,events:battle.events,player:p,camera:follow.camera,dt:motionDt});
-      fx.render(battle,t,debug);specialView.render(battle,debug);unpo.draw(cinematic.time,shot,emitter);view.renderer.render(view.scene,follow.camera);status(s);
+      fx.render(battle,t,debug);specialView.render(battle,debug);
+      unpo.draw(cinematic.time,shot,emitter,shot&&bpos?bossView.chest():null);
+      view.renderer.render(view.scene,follow.camera);status(s);
       if(debug&&debugClock<=0){debugInfo(s);debugClock=cfg.debug.refreshSeconds;}
     }
   }
@@ -223,12 +225,13 @@ async function start(){
   }
   function frame(raw,draw=true){
     if(!playing){clearInput();return;}
-    const delta=Math.max(0,Math.min(raw,cfg.loop.maxDelta)),before=stage.snapshot(),wasCut=cutin.snapshot().active;
-    cutin.step(Math.max(0,raw));
-    const beat=cutin.snapshot();
-    if(unpoTarget&&!unpoFired&&beat.time>=unpoTiming.beam){
-      unpoFired=true;se.effect('superBeam',.8);
+    const delta=Math.max(0,Math.min(raw,cfg.loop.maxDelta)),before=stage.snapshot(),beat=cutin.snapshot(),wasCut=beat.active;
+    if(wasCut&&unpoTarget){
+      const to=beat.time+Math.max(0,raw);
+      if(beat.time<unpoTiming.beam&&to>=unpoTiming.beam)se.effect('superBeam',.8);
+      if(beat.time<unpoTiming.hit&&to>=unpoTiming.hit)se.effect('finisherImpact',finisherSettings.soundLevel);
     }
+    cutin.step(Math.max(0,raw));
     if(!wasCut)stage.advancePresentation(Math.max(0,raw));
     let s=stage.snapshot();
     const lock=wasCut||before.inputLocked||s.inputLocked;
@@ -277,6 +280,7 @@ async function start(){
   if(!qa){requestAnimationFrame(raf);return;}
   const report=()=>({playing,soundOn,stage:stage.snapshot(),time:battle.time,player:{...battle.player,motion:player.motion.state,visibleYaw:player.group.rotation.y,spinExtension:player.motion.spinExtension},buddy:{...battle.buddy,motion:buddy.motion.state},
     enemies:battle.enemies,enemy:battle.enemy,events:battle.events,dash:battle.dash,charge:battle.charge,beam:battle.beam,rescueUsed:battle.rescueUsed,
+    wartView:{visible:player.toggled.visible,glow:player.chargeGlow,emissive:[...player.wartMats.keys()].map(m=>m.emissiveIntensity*Math.max(m.emissive.r,m.emissive.g,m.emissive.b))},
     cutin:cutin.snapshot(),unpoFinisher:unpo.report(),bossView:bossView.report(),music:bgm.report(),sound:se.report(),robots:robots.report(),triangles:view.renderer.info.render.triangles,
     healingView:healingView.report(),stationView:scenery.report(),foundry,district,drawCalls:view.renderer.info.render.calls,viewport:{w:game.clientWidth,h:game.clientHeight},renderSize:{w:stageEl.clientWidth,h:stageEl.clientHeight},landscapeTouch:landscapeTouch.matches,debug,input:input.read()});
   window.__rushQA={report,reset,jump,
