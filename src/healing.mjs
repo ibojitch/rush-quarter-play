@@ -20,16 +20,19 @@ export function createHealing(settings,{random=Math.random}={}){
     for(const e of events){
       if(e.id<=lastEvent)continue;
       lastEvent=e.id;
-      let key,kind,type;
+      let key,kind,type,loc=e,chance=null;
       if(e.type==='box-break'){
         key='container:'+e.actorId;kind=containers.get(e.actorId);
       }else if(e.type==='robot-down'){
         key='robot:'+e.actorId;type=e.enemyType;kind=settings.drops[type]?.kind;
+      }else if(e.type==='boss-impact'&&e.attack==='UnpoMissile'&&e.landing&&settings.missileDrop){
+        key='missile:'+e.id;loc=e.landing;kind=settings.missileDrop.kind;chance=settings.missileDrop.chance;
       }
       if(!kind||seen.has(key))continue;
       seen.add(key);
-      if(type&&random()>=dropChance(settings,type,e.playerHP??player.hp,player.maxHP))continue;
-      items.set(key,{id:key,kind,x:e.x,z:e.z});
+      if(type)chance=dropChance(settings,type,e.playerHP??player.hp,player.maxHP);
+      if(chance!==null&&random()>=chance)continue;
+      items.set(key,{id:key,kind,x:loc.x,z:loc.z});
     }
   }
   function collect(player,canReach,heal){

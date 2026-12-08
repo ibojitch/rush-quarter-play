@@ -1,6 +1,6 @@
 import {arenaSettings} from './arena-config.mjs';
-import {bossSpec} from './boss-config.mjs';
-import {healingSettings} from './healing-config.mjs';
+import {bossSpec} from './boss-config.mjs?v=unpo-boss-1';
+import {healingSettings} from './healing-config.mjs?v=unpo-boss-1';
 
 export const campaign={
   title:'第1ステージ：黒鉄の門',

@@ -40,6 +40,8 @@ export function cueFor(e){
     case 'beam':return e.variant==='super'?'superBeam':'beam';
     case 'just': case 'warts':return e.type;
     case 'heal':return 'heal';
+    case 'boss-launch':return e.attack==='UnpoMissile'?'superDash':null;
+    case 'boss-impact':return e.attack==='UnpoMissile'?'bossBurst':null;
     case 'box-break':return 'box';
     case 'robot-down':return 'robot';
     case 'victory':return String(e.actorId??'').startsWith('boss')?null:'win';

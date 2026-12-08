@@ -6,7 +6,7 @@ const dir=yaw=>({x:Math.sin(yaw),z:Math.cos(yaw)});
 const alive=b=>b.hp>0&&b.state!=='FinisherHold'&&b.state!=='Defeat';
 
 export function clearBossAttack(b){
-  b.attackStage=null;b.attackSpec=null;b.attackYaw=null;b.recovery=0;
+  b.attackStage=null;b.attackSpec=null;b.attackYaw=null;b.missile=null;b.recovery=0;
 }
 export function bossState(b,state,t,duration=Infinity){
   clearBossAttack(b);enter(b,state,t,duration);b.clipProgress=0;
@@ -14,11 +14,11 @@ export function bossState(b,state,t,duration=Infinity){
 }
 export function prepBoss(b){
   Object.assign(b,{phase:1,attackCount:0,attacksSinceHeat:0,attackStage:null,attackSpec:null,
-    clipProgress:0,recovery:0,attackYaw:null,readyAt:0,guardAt:1.6,lastAttack:null});
+    clipProgress:0,recovery:0,attackYaw:null,readyAt:0,guardAt:1.6,missileAt:0,missile:null,lastAttack:null});
 }
 export function bossAttack(b,name,t,p,emit){
   const pattern=b.spec.attackPatterns[name];
-  if(!pattern||!alive(b)||b.state==='Enrage')return false;
+  if(!pattern||!alive(b)||b.state==='Enrage'||pattern.phase2Only&&b.phase!==2)return false;
   const phase=b.phase===2?b.spec.phase2:{windupMultiplier:1,recoveryMultiplier:1,attackMultiplier:1};
   const a={...pattern,
     windup:pattern.windup*phase.windupMultiplier,recovery:pattern.recovery*phase.recoveryMultiplier,
@@ -26,6 +26,10 @@ export function bossAttack(b,name,t,p,emit){
   bossState(b,name,t,a.windup);
   const yaw=facing(b,p);
   Object.assign(b,{attackSpec:a,attackStage:'windup',attackYaw:yaw,lockedYaw:yaw,yaw,swingResolved:false,lastAttack:name});
+  if(a.shape==='landing'){
+    b.missile={x:p.x,z:p.z,fromX:b.x,fromZ:b.z,progress:0};
+    b.missileAt=t+a.cooldown;
+  }
   emit('boss-attack',b,{attack:name,shape:a.shape,radius:a.range,angle:a.angle});
   return true;
 }
@@ -69,12 +73,25 @@ function activeWindow(b,ctx,dt){
     enter(b,name,t,a.active);
     b.attackStage='active';b.clipProgress=a.clip[0]/a.clip[2];
     b.attackCount++;b.attacksSinceHeat++;
+    if(a.shape==='landing'){
+      emit('boss-launch',b,{attack:name});return;
+    }
     emit('boss-impact',b,{attack:name,shape:a.shape,radius:a.range,angle:a.angle});
     if(a.shape!=='charge'){
       b.swingResolved=true;strike(b,a);return;
     }
   }
   if(b.attackStage==='active'){
+    if(a.shape==='landing'){
+      b.missile.progress=cap(age/a.active);
+      if(t+EPS<b.end)return;
+      if(!b.swingResolved){
+        b.swingResolved=true;
+        const {x,z}=b.missile;
+        emit('boss-impact',b,{attack:name,shape:a.shape,radius:a.range,angle:a.angle,landing:{x,z}});
+        strike(b,a,{landing:b.missile});if(!b.attackStage)return;
+      }
+    }
     if(a.shape==='charge'){
       if(t+EPS<b.end){
         const v=dir(b.attackYaw), vx=v.x*a.speed,vz=v.z*a.speed;
@@ -108,6 +125,9 @@ function choose(b,ctx,gap){
   const yaw=facing(b,p), front=inSector(b,b.yaw,p,Infinity,s.guardAngle);
   const clear=!col.barriers(b,p,.02).length;
   if(!clear)return false;
+  const missile=a.UnpoMissile;
+  if(missile&&b.phase===2&&b.lastAttack!=='UnpoMissile'&&t>=b.missileAt&&gap<=missile.castRange)
+    return bossAttack(b,'UnpoMissile',t,p,emit);
   if(front&&gap<3.35&&b.attackCount>0&&t>=b.guardAt){
     bossState(b,'Guard',t,s.guardSeconds);
     b.guardAt=t+s.guardCooldown;b.lockedYaw=b.yaw=yaw;

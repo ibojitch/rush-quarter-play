@@ -9,6 +9,7 @@ export const healingSettings={
     scout:{kind:'small',chance:.20},
     heavy:{kind:'large',chance:.50}
   },
+  missileDrop:{kind:'small',chance:1/8},
   rescueThreshold:.30,
   rescueMultiplier:2,
   // Added to the player's body radius. Does not create a solid collider.

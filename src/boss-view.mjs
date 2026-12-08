@@ -2,16 +2,16 @@ import {assetUrl} from './asset-url.mjs?v=cast-refresh-1';
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clamp,interpolate} from './simulation.mjs';
-import {sector} from './battle-view.mjs';
+import {sector} from './battle-view.mjs?v=unpo-boss-1';
 
 const required=['Idle','Walk','Punch','SpinAttack','GroundSlam','Charge','Guard','Hit','Stagger','Overheat','Enrage','Defeat'];
 const socketNames=['Eye','Chest','Fist_L','Fist_R','Foot_L','Foot_R','GroundImpact','Smoke_L','Smoke_R'];
-const atkNames=new Set(['Punch','SpinAttack','GroundSlam','Charge']);
+const atkNames=new Set(['Punch','SpinAttack','GroundSlam','Charge','UnpoMissile']);
 const clamp01=n=>clamp(n,0,1), rng=i=>{const x=Math.sin(i*71.416+81.315)*43758.5453;return x-Math.floor(x);};
-const danger={Punch:0xffb65a,SpinAttack:0xff8348,GroundSlam:0xff7858,Charge:0xffb458};
+const danger={Punch:0xffb65a,SpinAttack:0xff8348,GroundSlam:0xff7858,Charge:0xffb458,UnpoMissile:0xff7254};
 const warningSets={
   Punch:{range:3.20,angle:86,shape:'sector'},SpinAttack:{range:3.70,angle:360,shape:'circle'},
-  GroundSlam:{range:4.40,angle:360,shape:'circle'},Charge:{range:4.25,halfWidth:1.42,shape:'charge'}
+  GroundSlam:{range:4.40,angle:360,shape:'circle'},Charge:{range:4.25,halfWidth:1.42,shape:'charge'},UnpoMissile:{range:1.60,angle:360,shape:'landing'}
 };
 function ground(scene,geo,color,opacity){
   const m=new T.Mesh(geo,new T.MeshBasicMaterial({color,transparent:true,opacity,depthWrite:false,side:T.DoubleSide,toneMapped:false}));
@@ -115,6 +115,15 @@ export async function addBossView(scene,cfg){
       new T.LineBasicMaterial({color:0xffda86,transparent:true,opacity:.80,depthWrite:false,toneMapped:false}));
     m.position.z=.13+.23*i;lane.add(m);return m;
   });
+  const orb=new T.Group(),stub=new T.Mesh(new T.DodecahedronGeometry(.47),
+    new T.MeshStandardMaterial({color:0xad6b2e,emissive:0x632015,emissiveIntensity:.85}));
+  orb.add(stub);scene.add(orb);orb.visible=false;
+  new GLTFLoader().loadAsync(assetUrl('./assets/unpo-finisher.glb')).then(({scene:model})=>{
+    const bounds=new T.Box3().setFromObject(model),size=bounds.getSize(new T.Vector3());
+    const scale=.96/Math.max(size.x,size.y,size.z);
+    model.scale.setScalar(scale);model.position.copy(bounds.getCenter(new T.Vector3())).multiplyScalar(-scale);
+    stub.visible=false;orb.add(model);
+  }).catch(()=>{}); // Retain the simple stand-in if the decorative model is unavailable.
   const spark=makeDust(scene,false),smoke=makeDust(scene,true);
   const waveGeo=new T.RingGeometry(.89,1,56);
   const waves=Array.from({length:5},()=>({mesh:ground(scene,waveGeo,0xffaa56,.6),birth:-1e9,life:.4,size:1}));
@@ -136,7 +145,7 @@ export async function addBossView(scene,cfg){
     act.time=act.getClip().duration*clipAt;mixer.update(0);
   }
   function fullReset(){
-    mixer.stopAllAction();root.visible=shadow.visible=guide.visible=lane.visible=false;
+    mixer.stopAllAction();root.visible=shadow.visible=guide.visible=lane.visible=orb.visible=false;
     for(const w of Object.values(warnings))w.root.visible=false;
     for(const w of waves){w.birth=-1e9;w.mesh.visible=false;}
     spark.reset();smoke.reset();
@@ -147,7 +156,7 @@ export async function addBossView(scene,cfg){
   function warningUpdate(a,p,t,showDebug){
     lane.visible=false;for(const w of Object.values(warnings))w.root.visible=false;
     const name=a.state, attack=a.attackSpec??warningSets[name], winding=a.attackStage==='windup', active=a.attackStage==='active';
-    if(!atkNames.has(name)||!attack||(!winding&&!(active&&showDebug)))return null;
+    if(!atkNames.has(name)||!attack||(!winding&&!(active&&(showDebug||attack.shape==='landing'))))return null;
     const frac=a.clipProgress??0,yaw=a.attackYaw??a.lockedYaw??a.yaw,alpha=winding?.19+.22*clamp01(frac*2):.18;
     if(attack.shape==='charge'){
       const origin=a.attackOrigin??p, len=attack.range, width=attack.halfWidth*2;
@@ -163,9 +172,11 @@ export async function addBossView(scene,cfg){
       warningAngles[name]=attack.angle;
       area=warnings[name]=sector(scene,1,attack.angle,danger[name],.25);
     }
-    area.set(p,true,yaw,.046);area.style(danger[name],alpha);
+    const center=attack.shape==='landing'?a.missile:p;
+    if(!center)return null;
+    area.set(center,true,yaw,.046);area.style(danger[name],attack.shape==='landing'?.42+.14*Math.sin(t*17):alpha);
     area.root.scale.set(attack.range,1,attack.range);
-    return {name,shape:attack.shape,yaw,radius:attack.range,angle:attack.angle};
+    return {name,shape:attack.shape,yaw,radius:attack.range,angle:attack.angle,x:center.x,z:center.z};
   }
   function effects(a,b,t){
     for(const e of b.events){
@@ -173,7 +184,11 @@ export async function addBossView(scene,cfg){
       if(e.actorId!=null&&e.actorId!==a.id)continue;
       if(e.type==='boss-impact'){
         const name=e.attack??a.state, c=danger[name]??0xffb35e;
-        if(name==='GroundSlam'||name==='SpinAttack'){
+        if(name==='UnpoMissile'&&e.landing){
+          const {x,z}=e.landing;
+          pulse(x,z,e.radius,t,c,.58);spark.emit(y2.set(x,.12,z),t,17,0xffb664,1.06);
+          smoke.emit(y2,t,6,0xb78565);cameraShake=Math.max(cameraShake,.08);
+        }else if(name==='GroundSlam'||name==='SpinAttack'){
           const feet=world('GroundImpact',y1);
           const x=name==='GroundSlam'?feet.x:a.x,z=name==='GroundSlam'?feet.z:a.z;
           pulse(x,z,e.radius??a.attackSpec?.range??3.5,t,c,name==='GroundSlam'?.62:.38);
@@ -214,7 +229,7 @@ export async function addBossView(scene,cfg){
     else{
       walk+=(dt||0)*clamp((a.speed??0)/1.18,.48,1.65);
       idle+=(dt||0);
-      const name=a.state==='Approach'?'Walk':clips.has(a.state)?a.state:'Idle';
+      const name=a.state==='Approach'?'Walk':a.attackSpec?.pose??(clips.has(a.state)?a.state:'Idle');
       const progress=name==='Walk'?(walk/clips.get(name).duration)%1:name==='Idle'?(idle/clips.get(name).duration)%1:a.clipProgress??0;
       sample(name,progress);
       healthPose=name==='Overheat'?'overheat':name==='Enrage'?'enrage':name==='Stagger'?'stagger':name==='Guard'?'guard':'steady';
@@ -234,6 +249,13 @@ export async function addBossView(scene,cfg){
     }
     activeAttack=atkNames.has(a.state)?a.state:null;
     warning=warningUpdate(a,pos,b.time,debug);
+    const m=a.missile;
+    orb.visible=Boolean(m&&a.state==='UnpoMissile'&&a.attackStage==='active'&&!intro&&!defeat);
+    if(orb.visible){
+      const p=clamp01(m.progress);
+      orb.position.set(m.fromX+(m.x-m.fromX)*p,2.65*(1-p)+.16*p+2.9*Math.sin(Math.PI*p),m.fromZ+(m.z-m.fromZ)*p);
+      orb.rotation.set(p*Math.PI*5,p*Math.PI*6,p*Math.PI*4);
+    }
     if(!intro&&!defeat)effects(a,b,vfxTime);
     if(intro&&introTime>.7&&wake===0){
       wake=clock+.28;pulse(a.x,a.z,a.radius*1.38,vfxTime,0xffa658,.49);
@@ -266,6 +288,7 @@ export async function addBossView(scene,cfg){
   return {render:draw,reset:fullReset,chest(){return root.visible?world('Chest'):null;},
     report(){return {visible:root.visible,position:root.position.toArray(),dimensions:dims.toArray(),modelScale,
       clip:clipName,clipProgress:clipAt,phase,healthPose,activeAttack,warning,sparks,smoke:smokes,cameraShake,
+      missile:orb.visible?{position:orb.position.toArray(),spin:orb.rotation.y}:null,
       socketNames:Object.keys(sockets),boneCount:boneNames.size,clips:[...clips.keys()],
       glow:[...emitters.values()].map(m=>({color:m.emissive.getHex(),intensity:m.emissiveIntensity})),
       rings:waves.filter(w=>w.mesh.visible).length,defeatBursts:defeatBurst};}

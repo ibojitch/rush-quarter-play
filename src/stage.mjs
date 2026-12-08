@@ -1,6 +1,6 @@
 // Campaign ownership: gates, waves, healing and presentation. Combat rules
 // never inspect a zone number or a game map name.
-import {createHealing} from './healing.mjs';
+import {createHealing} from './healing.mjs?v=unpo-boss-1';
 export function createStage({cfg,spec,makeBattle,drill=false,random=Math.random}){
   const battle=makeBattle(cfg);
   const healing=createHealing(cfg.healing,{random});

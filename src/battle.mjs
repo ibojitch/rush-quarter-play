@@ -6,7 +6,7 @@ import {distance,facing,inSector,makeVitals,damage,createGuardControl} from './c
 import {makeCrates,startBeam,mouth,applyBeam,chipCrate,beamReach} from './special.mjs';
 import {pushBack,recoilStep} from './knockback.mjs';
 import {enter,reach,robotTick} from './robot-ai.mjs?v=56bd871';
-import {prepBoss,bossTick,bossState,bossAttack,bossEnrage,advanceEnrage,bossOverheat,bossStagger,canBossBeInterruptHit} from './boss-ai.mjs';
+import {prepBoss,bossTick,bossState,bossAttack,bossEnrage,advanceEnrage,bossOverheat,bossStagger,canBossBeInterruptHit} from './boss-ai.mjs?v=unpo-boss-1';
 const EPS=1e-7;
 const forward=yaw=>({x:Math.sin(yaw),z:Math.cos(yaw)});
 const free=s=>s==='Idle'||s==='Walk';
@@ -210,7 +210,7 @@ export function createBattle(cfg,{beamSocket=()=>undefined}={}){
     applyBeam({beam:active,origin:sample((lead+tail)/2),walls:cfg.world.obstacles,crates,targets:[...enemies,...practice],config:active.kind==='super'?superBeamCfg:lc,from:lead,to:tail,onBreak:breakBox,
       onHit(e,amount,end,first){
         lastDamage={who:'enemy',kind:'beam',amount};
-        if(first){e.flashUntil=t+.13;add('beam-hit',e);}
+        if(first){e.flashUntil=t+.13;add('beam-hit',e,{impactKind:'beam',height:isBoss(e)?1.62:.72});}
         if(e.spec&&e.hp<=EPS)finish(e);
       }
     });
@@ -224,7 +224,7 @@ export function createBattle(cfg,{beamSocket=()=>undefined}={}){
   function meleeHit(enemy,a,{attack,who,dashVariant=null}){
     const ec=enemy.spec,covering=enemy.state==='Guard'&&inSector(enemy,enemy.lockedYaw,a,Infinity,ec.guardAngle);
     const r=damage(enemy,{attack},t,{guard:covering,invulnerableSeconds:ec.invulnerable});
-    lastDamage={who:enemy.id,...r};add(r.kind,enemy,{target:'enemy',amount:r.amount,who,dashBoost:Boolean(dashVariant),dashVariant});
+    lastDamage={who:enemy.id,...r};add(r.kind,enemy,{target:'enemy',amount:r.amount,who,impactKind:'punch',height:isBoss(enemy)?1.62:.74,dashBoost:Boolean(dashVariant),dashVariant});
     if(r.amount&&finish(enemy))return;
     if(r.amount||r.kind==='guard')knock(enemy,a,who==='buddy'?'buddy':dashVariant==='super'?'superDash':dashVariant?'dash':'normal',covering);
     if(r.amount&&!covering){if(isBoss(enemy)){if(canBossBeInterruptHit(enemy))bossState(enemy,'Hit',t,ec.hitSeconds);}else if(enemy.state!=='Stagger')enter(enemy,'Hit',t,ec.hitSeconds);}
@@ -255,16 +255,16 @@ export function createBattle(cfg,{beamSocket=()=>undefined}={}){
       const amount=chipCrate(box,attack,t,breakBox);lastDamage={who:box.id,kind:'box',amount};add('box-hit',box,{amount,variant:'spin'});
     }
   }
-  function enemyStrike(enemy,attack=null,{fromContact=false}={}){
+  function enemyStrike(enemy,attack=null,{fromContact=false,landing=null}={}){
     const ec=enemy.spec;
-    const hit=attack?
+    const hit=landing?distance(landing,player)<=attack.range:attack?
       (fromContact||inSector(enemy,enemy.attackYaw,player,attack.range,attack.angle))&&!col.barriers(enemy,player,.001).length:
       strikeValid(enemy,player,ec,enemy.lockedYaw,reach(enemy,player));
     add('swing',enemy,{hit,who:'enemy'});
     if(!hit){lastDamage={who:'player',kind:'miss',amount:0};return;}
     const covering=player.state==='Guard'&&inSector(player,player.lockedYaw,enemy,Infinity,pc.guardAngle);
     const r=damage(player,attack?{attack:attack.damage}:enemy,t,{guard:covering,perfect:covering&&guard.valid(t),invulnerableSeconds:pc.invulnerable});
-    lastDamage={who:'player',...r};add(r.kind,player,{target:'player',amount:r.amount,source:enemy.id});
+    lastDamage={who:'player',...r};add(r.kind,player,{target:'player',amount:r.amount,source:enemy.id,impactKind:landing?'missile':enemy.state==='Punch'||!attack?'punch':null,height:.71});
     if(r.kind==='just'){
       guard.consume();knock(enemy,player,'just');if(isBoss(enemy))bossStagger(enemy,t,add);else enter(enemy,'Stagger',t,ec.staggerSeconds);
     }else if((r.amount||r.kind==='guard')&&!finish(player)){

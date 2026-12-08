@@ -3,24 +3,24 @@ import {attachDash} from './dash-input.mjs';
 import {addSpecialView} from './special-view.mjs';
 import {attachBgm} from './bgm.mjs?v=53fff61';
 import {makeAudioOutput} from './audio-output.mjs';
-import {attachSe} from './se.mjs?v=boss-finale-1';
+import {attachSe} from './se.mjs?v=unpo-boss-1';
 import {addUnpoFinisher,unpoTiming} from './unpo-finisher-view.mjs?v=cast-refresh-1';
 import {createCutin} from './cutin.mjs?v=boss-hold-1';
 import {finisherSettings} from './finisher-config.mjs?v=cast-refresh-1';
-import {campaign,campaignSettings} from './stage-config.mjs?v=a17b780';
-import {createStage} from './stage.mjs';
+import {campaign,campaignSettings} from './stage-config.mjs?v=unpo-boss-1';
+import {createStage} from './stage.mjs?v=unpo-boss-1';
 import {addFoundry,addStageScenery} from './stage-scenery.mjs?v=a17b780';
 import {addIndustrialDistrict} from './industrial-district.mjs?v=a17b780';
 import {addHealingView} from './healing-view.mjs';
-import {addBossView} from './boss-view.mjs?v=cast-refresh-1';
-import {addRobotViews} from './robot-view.mjs';
+import {addBossView} from './boss-view.mjs?v=unpo-boss-1';
+import {addRobotViews} from './robot-view.mjs?v=unpo-boss-1';
 import {attachInput} from './input.mjs';
 import {attachActions} from './action-input.mjs?v=56bd871';
-import {createBattle} from './battle.mjs?v=56bd871';
+import {createBattle} from './battle.mjs?v=unpo-boss-1';
 import {interpolate,smooth} from './simulation.mjs';
 import {createFollowCamera} from './camera.mjs';
 import {createScene} from './scene.mjs?v=a17b780';
-import {addBattleView} from './battle-view.mjs?v=56bd871';
+import {addBattleView} from './battle-view.mjs?v=unpo-boss-1';
 
 const $=id=>document.getElementById(id), q=new URLSearchParams(location.search),qa=q.has('qa');
 const cfg=campaignSettings(), stageEl=$('stage'), splash=$('startup');
@@ -148,7 +148,8 @@ async function start(){
     if(s.mode==='travel'&&s.zoneId==='rest'){msg='ボジステーション・補給完了';kind='just';}
     else if(s.mode==='travel'&&s.cleared>0){msg='区画突破！ 画面奥へ';kind='just';}
     else if(boss?.state==='Overheat'){msg='OVERHEAT！ いまが攻撃のチャンス';kind='warning';}
-    else if(boss?.attackStage==='windup'){msg=({Punch:'巨腕パンチ',SpinAttack:'回転攻撃',GroundSlam:'地面叩きつけ',Charge:'突進攻撃'})[boss.state]??'！攻撃予兆';kind='warning';}
+    else if(boss?.state==='UnpoMissile'&&boss.attackStage==='active'){msg='ウンポミサイル接近！ 円の外へ';kind='warning';}
+    else if(boss?.attackStage==='windup'){msg=({Punch:'巨腕パンチ',SpinAttack:'回転攻撃',GroundSlam:'地面叩きつけ',Charge:'突進攻撃',UnpoMissile:'ウンポミサイル！ 円の外へ'})[boss.state]??'！攻撃予兆';kind='warning';}
     else if(battle.beam){msg=battle.beam.source==='rescue'?'キレジッチの救援！':battle.beam.kind==='super'?'スーパーキレビーム！':'キレビーム！';kind=battle.beam.kind==='super'?'super-beam':'beam';}
     else{
       const event=battle.events.findLast(x=>['just','guard','hit'].includes(x.type));
@@ -172,7 +173,7 @@ async function start(){
       b?'動作 '+art.clip+' / '+(b.attackStage??'–')+' ｜ Phase '+b.phase:'–',
       'Beam '+(battle.beam?.kind??'–')+' ｜ BGM '+sound.track+' → '+sound.desired+(sound.paused?' STOP':' PLAY')
     ].join('\n'));
-    for(const o of document.querySelectorAll('[data-boss-action],#boss-set-hp'))o.disabled=!b||['clear','defeat','finisher'].includes(s.mode);
+    for(const o of document.querySelectorAll('[data-boss-action],#boss-set-hp'))o.disabled=!b||['clear','defeat','finisher'].includes(s.mode)||(o.dataset.bossAction==='UnpoMissile'&&(b.phase!==2||b.state==='Enrage'));
   }
   function render(dt,draw=true){
     const s=stage.snapshot(),t=Math.min(1,Math.max(0,acc/cfg.loop.step));
@@ -280,7 +281,7 @@ async function start(){
   if(!qa){requestAnimationFrame(raf);return;}
   const report=()=>({playing,soundOn,stage:stage.snapshot(),time:battle.time,player:{...battle.player,motion:player.motion.state,visibleYaw:player.group.rotation.y,spinExtension:player.motion.spinExtension},buddy:{...battle.buddy,motion:buddy.motion.state},
     enemies:battle.enemies,enemy:battle.enemy,events:battle.events,dash:battle.dash,charge:battle.charge,beam:battle.beam,rescueUsed:battle.rescueUsed,
-    wartView:{visible:player.toggled.visible,glow:player.chargeGlow,emissive:[...player.wartMats.keys()].map(m=>m.emissiveIntensity*Math.max(m.emissive.r,m.emissive.g,m.emissive.b))},
+    hitFx:fx.preview,wartView:{visible:player.toggled.visible,glow:player.chargeGlow,emissive:[...player.wartMats.keys()].map(m=>m.emissiveIntensity*Math.max(m.emissive.r,m.emissive.g,m.emissive.b))},
     cutin:cutin.snapshot(),unpoFinisher:unpo.report(),bossView:bossView.report(),music:bgm.report(),sound:se.report(),robots:robots.report(),triangles:view.renderer.info.render.triangles,
     healingView:healingView.report(),stationView:scenery.report(),foundry,district,drawCalls:view.renderer.info.render.calls,viewport:{w:game.clientWidth,h:game.clientHeight},renderSize:{w:stageEl.clientWidth,h:stageEl.clientHeight},landscapeTouch:landscapeTouch.matches,debug,input:input.read()});
   window.__rushQA={report,reset,jump,

@@ -2,6 +2,12 @@ import * as T from 'three';
 import {clamp} from './simulation.mjs';
 import {chargeVisual as cv} from './charge-visual-config.mjs';
 const palette={circle:0x83fbd8,guard:0x7edaff,swing:0xfde39f,miss:0xf6d08b,hit:0xff916e,just:0xb8ffde,'robot-down':0xe6d68c,victory:0xe6d68c,defeat:0xb0bddd};
+const contactFX={
+  punch:{color:0xffdc86,life:.23,spread:.68,lift:.34,stretch:1.35},
+  beam:{color:0xff76e0,life:.29,spread:.80,lift:.44,stretch:2.9},
+  missile:{color:0xffac4d,life:.34,spread:1.18,lift:.73,stretch:1.48},
+  'super-hit':{color:cv.hitGold,life:cv.hitDuration,spread:1.30,lift:.48,stretch:2.0}
+};
 function mesh(g,m,p,x=0,y=0,z=0){const a=new T.Mesh(g,m);a.position.set(x,y,z);p.add(a);return a;}
 export function sector(scene,range,arc,color,opacity){
   const half=arc*Math.PI/360, positions=[0,0,0], indices=[], outline=[0,0,0];
@@ -42,12 +48,14 @@ export function addBattleView(scene,cfg,playerView){
     for(const e of events){
       if(e.id<=seen)continue;seen=e.id;
       const superHit=e.dashVariant==='super'&&(e.type==='hit'||e.type==='box-hit')&&e.amount>0;
-      if(!superHit&&!['hit','guard','just','robot-down','victory','defeat'].includes(e.type))continue;
+      const contact=superHit?'super-hit':(e.type==='hit'&&e.amount>0||e.type==='beam-hit')?e.impactKind:null;
+      if(!contact&&!['hit','guard','just','robot-down','victory','defeat'].includes(e.type))continue;
       const slot=pool.find(p=>!p.o.visible)??pool.reduce((a,b)=>a.born<b.born?a:b);
-      slot.id=e.id;slot.born=e.time;slot.kind=superHit?'super-hit':e.type;
+      slot.id=e.id;slot.born=e.time;slot.kind=superHit?'super-hit':e.type;slot.contact=contact;
       slot.o.position.set(e.x,.055,e.z);
-      slot.o.material.color.setHex(superHit?cv.hitGold:palette[e.type]);slot.o.visible=true;
-      slot.burst.position.set(e.x,.06,e.z);slot.burst.visible=superHit;
+      slot.o.material.color.setHex(contactFX[contact]?.color??palette[e.type]);slot.o.visible=true;
+      slot.burst.position.set(e.x,e.height??.62,e.z);slot.burst.visible=Boolean(contact);
+      if(contact)slot.sparkMat.color.setHex(contactFX[contact].color);
     }
   }
   const skinMats=new Set(playerView.skinned.flatMap(o=>Array.isArray(o.material)?o.material:[o.material]));
@@ -64,21 +72,22 @@ export function addBattleView(scene,cfg,playerView){
     for(const m of skinMats){if(m.emissive&&!playerView.wartMats?.has(m)){m.emissive.setHex(p.flashUntil>t?0x9e271c:0);m.emissiveIntensity=p.flashUntil>t?.52:0;}}
     absorb(battle.events);
     for(const s of pool)if(s.o.visible){
-      const strong=s.kind==='super-hit';
-      const age=t-s.born,max=strong?cv.hitDuration:s.kind==='just'?.53:.36, v=clamp(age/max,0,1);
+      const strong=s.kind==='super-hit',fx=contactFX[s.contact];
+      const age=t-s.born,max=fx?.life??(s.kind==='just'?.53:.36), v=clamp(age/max,0,1);
       s.o.visible=v<1;
       s.o.scale.setScalar(strong?.43+v*2.32:(s.kind==='just'?.28:.29)+v*(s.kind==='just'?1.77:1.12));
-      s.burst.visible=strong&&v<1;
+      s.burst.visible=Boolean(fx)&&v<1;
       if(s.burst.visible){
         s.sparkMat.opacity=.9*(1-v);
         s.sparks.forEach((spark,i)=>{
-          const a=i*Math.PI/3+s.id*.29,r=.2+1.3*v;
-          spark.position.set(Math.sin(a)*r,.20+1.9*v*(1-v),Math.cos(a)*r);
+          const a=i*Math.PI/3+s.id*.29,r=.14+fx.spread*v*(.88+.12*(i%3));
+          spark.position.set(Math.sin(a)*r,fx.lift*4*v*(1-v),Math.cos(a)*r);
+          spark.rotation.y=a;spark.scale.set(1,.52,fx.stretch);
         });
       }
       s.o.material.opacity=(strong?.94:s.kind==='just'?.92:.67)*(1-v);
     }
   }
   return {render,reset(){seen=0;for(const s of pool)s.o.visible=s.burst.visible=false;},
-    get preview(){return {guard:playerGuard.root.visible,debugArcs:[da,dg].filter(x=>x.root.visible).length,rings:pool.filter(p=>p.o.visible).length,superHitVisible:pool.some(p=>p.burst.visible)};}};
+    get preview(){return {guard:playerGuard.root.visible,debugArcs:[da,dg].filter(x=>x.root.visible).length,rings:pool.filter(p=>p.o.visible).length,superHitVisible:pool.some(p=>p.burst.visible&&p.contact==='super-hit'),hitBursts:pool.filter(p=>p.burst.visible).map(p=>p.contact)};}};
 }

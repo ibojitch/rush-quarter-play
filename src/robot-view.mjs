@@ -3,7 +3,7 @@ import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {interpolate,clamp} from './simulation.mjs';
 import {reach} from './robot-ai.mjs';
-import {sector} from './battle-view.mjs';
+import {sector} from './battle-view.mjs?v=unpo-boss-1';
 // Object3D.clone shares Skeleton objects by default. Remap AND clone so that
 // every animated instance owns its bone hierarchy; geometry stays shared.
 function cloneRig(template){
