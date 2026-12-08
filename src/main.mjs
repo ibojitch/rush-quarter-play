@@ -38,8 +38,8 @@ $('sound-master').addEventListener('click',()=>{
 });
 async function start(){
   let playing=false,beamSocket;
-  const game=$('game'), rotate=$('rotate-phone');
-  const sideways=matchMedia('(orientation: landscape) and (pointer: coarse)');
+  const game=$('game'), playFrame=$('play-frame');
+  const landscapeTouch=matchMedia('(orientation: landscape) and (pointer: coarse)');
   $('title-hero').src=assetUrl('./assets/title-ibojitch.webp');
   if(q.get('drill')==='boss')show($('title-subtitle'),'練習：黒鉄重装機 モノリス');
   const stage=createStage({cfg,spec:campaign,makeBattle:c=>createBattle(c,{beamSocket:p=>beamSocket?.(p)}),drill:q.get('drill')==='boss'});
@@ -222,7 +222,7 @@ async function start(){
     enrageBefore=s.boss?.state==='Enrage';
   }
   function frame(raw,draw=true){
-    if(!playing||sideways.matches){clearInput();return;}
+    if(!playing){clearInput();return;}
     const delta=Math.max(0,Math.min(raw,cfg.loop.maxDelta)),before=stage.snapshot(),wasCut=cutin.snapshot().active;
     cutin.step(Math.max(0,raw));
     const beat=cutin.snapshot();
@@ -257,21 +257,18 @@ async function start(){
   }
   function raf(now){const dt=(now-last)/1000;last=now;if(!document.hidden)frame(dt);requestAnimationFrame(raf);}
   function updateOrientation(){
-    rotate.hidden=!sideways.matches;
-    for(const selector of ['#title-screen','.input-deck','.actions','.top-hud','#bgm-panel','#debug-panel','#result']){
-      game.querySelector(selector).inert=sideways.matches;
-    }
-    clearInput();acc=0;last=performance.now();
-    if(sideways.matches)se.update(battle.events,0);
+    clear();
+    // Keep the finisher inside the landscape frame without changing its portrait layout.
+    (landscapeTouch.matches?playFrame:game).append(game.querySelector('.cutin'));
   }
-  sideways.addEventListener('change',updateOrientation);
+  landscapeTouch.addEventListener('change',updateOrientation);
   updateOrientation();
   bgm.setTrack('silent');
   toggleDebug(q.has('debug'));splash.hidden=true;
   const startButton=$('start-game');
   startButton.disabled=false;
   startButton.addEventListener('click',()=>{
-    if(playing||sideways.matches)return;
+    if(playing)return;
     playing=true;clearInput();acc=0;last=performance.now();
     $('game').dataset.title='false';$('title-screen').hidden=true;stageEl.tabIndex=-1;stageEl.focus({preventScroll:true});
     bgm.setTrack(stage.snapshot().music);render(0);
@@ -281,7 +278,7 @@ async function start(){
   const report=()=>({playing,soundOn,stage:stage.snapshot(),time:battle.time,player:{...battle.player,motion:player.motion.state,visibleYaw:player.group.rotation.y,spinExtension:player.motion.spinExtension},buddy:{...battle.buddy,motion:buddy.motion.state},
     enemies:battle.enemies,enemy:battle.enemy,events:battle.events,dash:battle.dash,charge:battle.charge,beam:battle.beam,rescueUsed:battle.rescueUsed,
     cutin:cutin.snapshot(),unpoFinisher:unpo.report(),bossView:bossView.report(),music:bgm.report(),sound:se.report(),robots:robots.report(),triangles:view.renderer.info.render.triangles,
-    healingView:healingView.report(),stationView:scenery.report(),foundry,district,drawCalls:view.renderer.info.render.calls,viewport:{w:game.clientWidth,h:game.clientHeight},renderSize:{w:stageEl.clientWidth,h:stageEl.clientHeight},orientationPaused:sideways.matches,debug,input:input.read()});
+    healingView:healingView.report(),stationView:scenery.report(),foundry,district,drawCalls:view.renderer.info.render.calls,viewport:{w:game.clientWidth,h:game.clientHeight},renderSize:{w:stageEl.clientWidth,h:stageEl.clientHeight},landscapeTouch:landscapeTouch.matches,debug,input:input.read()});
   window.__rushQA={report,reset,jump,
     advance(seconds,rate=60){if(!Number.isFinite(seconds)||seconds<0||seconds>15||![30,60,120].includes(rate))throw Error('bad QA step');
       for(let i=0,n=Math.round(seconds*rate);i<n;i++)frame(1/rate,i===n-1);return report();},

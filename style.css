@@ -306,9 +306,6 @@ button{font:inherit;cursor:pointer;color:var(--cream);border:1px solid var(--out
 }
 
 /* Mobile: the canvas fits an independent, centred portrait 9:16 rectangle. */
-#rotate-phone{position:absolute;inset:0;z-index:100;display:grid;place-content:center;text-align:center;padding:1.5rem;background:#121b32;color:#fff1cf;}
-#rotate-phone strong{font-size:clamp(1.3rem,5vw,2rem);}
-#rotate-phone p{margin:.55rem 0 0;color:#e1d9ed;font-size:1rem;}
 @media (pointer:coarse), (max-width:520px){
   #game{background:radial-gradient(ellipse at center,#272941,#10192c 80%);}
   #stage{
@@ -363,4 +360,61 @@ button{font:inherit;cursor:pointer;color:var(--cream);border:1px solid var(--out
   #play-frame .actions small{font-size:max(.7rem,2.76cqw);}
   #play-frame .actions #dash{translate:0 6cqw;}
   #play-frame .actions #guard{grid-area:1 / 1;translate:0 -1cqw;}
+}
+
+
+/* Landscape touch: one centred, safe-area 16:9 playfield. All control
+   positions and diameters are percentages of its width (800×450 mock). */
+@media (orientation:landscape) and (pointer:coarse) {
+  #game[data-title=false] {background:#101722;}
+  #game[data-title=false] #play-frame {
+    --safe-top:env(safe-area-inset-top,0px);
+    --safe-right:env(safe-area-inset-right,0px);
+    --safe-bottom:env(safe-area-inset-bottom,0px);
+    --safe-left:env(safe-area-inset-left,0px);
+    --available-width:calc(100vw - var(--safe-left) - var(--safe-right));
+    --available-height:calc(100dvh - var(--safe-top) - var(--safe-bottom));
+    --inset:4.5cqw;
+    --ui-left:4.5cqw;--ui-right:4.5cqw;--ui-top:2cqw;
+    --ui-text:1.625cqw;--ui-small:1.375cqw;
+    position:absolute;display:block;margin:auto;
+    inset:var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+    width:min(var(--available-width),calc(var(--available-height) * 16 / 9));
+    height:min(var(--available-height),calc(var(--available-width) * 9 / 16));
+    container-type:inline-size;overflow:hidden;
+  }
+  #game[data-title=false] #stage {inset:0;width:100%;height:100%;aspect-ratio:auto;transform:none;}
+  #game[data-title=false] #play-frame .top-hud {inset:2cqw 4.5cqw auto;display:block;}
+  #game[data-title=false] #play-frame .hud {position:absolute;inset:0 0 auto auto;width:max-content;}
+  #game[data-title=false] #play-frame .hud .brand,#game[data-title=false] #play-frame .stick-label,#game[data-title=false] #play-frame .hint {display:none;}
+  #game[data-title=false] #play-frame .hud nav {gap:.45cqw;}
+  #game[data-title=false] #play-frame .hud nav button {min-width:0;min-height:5.25cqw;padding:.5cqw .8cqw;font-size:1.35cqw;}
+  #game[data-title=false] #play-frame .hud nav #sound-master {font-size:1.625cqw;padding-inline:1.3cqw;}
+  #game[data-title=false] #play-frame .top-hud .vitals {position:absolute;inset:0 auto auto 0;width:23.5cqw;display:grid;grid-template-columns:1fr;gap:5.45cqw;}
+  #game[data-title=false] #play-frame .vital {padding:.75cqw 1.25cqw;font-size:1.5cqw;background:#101d30ed;}
+  #game[data-title=false] #play-frame .vital>div:first-child {flex-wrap:nowrap;}
+  #game[data-title=false] #play-frame .track {height:.8cqw;margin-top:.5cqw;}
+  #game[data-title=false] #play-frame .top-hud #wart-status {position:absolute;inset:5.95cqw auto auto 0;padding:.35cqw 1cqw;font-size:1.45cqw;}
+  #game[data-title=false] #play-frame .top-hud .stage-route {position:absolute;inset:.6cqw auto auto 50%;transform:translateX(-50%);width:max-content;max-width:33cqw;gap:.55cqw;font-size:1.55cqw;}
+  #game[data-title=false] #play-frame .stage-route>* {padding:.55cqw .9cqw;}
+  #game[data-title=false] #play-frame .top-hud #boss-vitals {position:absolute;inset:6cqw auto auto 50%;transform:translateX(-50%);width:39cqw;padding:.75cqw 1.2cqw;}
+  #game[data-title=false] #play-frame #boss-vitals .boss-title {font-size:1.5cqw;}
+  #game[data-title=false] #play-frame #boss-vitals #boss-phase {font-size:1.35cqw;}
+  #game[data-title=false] #play-frame #bgm-panel,#game[data-title=false] #play-frame #debug-panel {top:8cqw;right:4.5cqw;max-height:45cqw;}
+  #game[data-title=false] #play-frame .battle-notice {top:22%;font-size:1.9cqw;}
+  #game[data-title=false] #play-frame #stage-banner {top:33%;}
+  #game[data-title=false] #play-frame .cutin__banner {padding-inline:3%;}
+  #game[data-title=false] #play-frame .cutin__copy {font-size:var(--ct-size,8.5cqw);}
+  #game[data-title=false] #play-frame .input-deck {left:2.6625cqw;bottom:1.9125cqw;}
+  #game[data-title=false] #play-frame #stick {width:15.925cqw;height:15.925cqw;}
+  #game[data-title=false] #play-frame #knob {width:40.8163%;height:40.8163%;}
+  #game[data-title=false] #play-frame .actions {position:absolute;inset:0;display:block;padding:0;pointer-events:none;}
+  #game[data-title=false] #play-frame .actions button {
+    position:absolute;pointer-events:auto;min-height:0;padding:.3cqw;
+    display:grid;place-content:center;line-height:1.13;translate:none;
+  }
+  #game[data-title=false] #play-frame .actions button small {display:none;}
+  #game[data-title=false] #play-frame .actions #guard {left:71.4125cqw;bottom:5.05cqw;width:8.775cqw;height:8.775cqw;font-size:2.1125cqw;}
+  #game[data-title=false] #play-frame .actions #dash {left:86.2cqw;bottom:17.4cqw;width:9.425cqw;height:9.425cqw;font-size:1.7875cqw;}
+  #game[data-title=false] #play-frame .actions #attack {left:83.7875cqw;bottom:3.75cqw;width:10.4cqw;height:10.4cqw;font-size:2.4375cqw;}
 }
