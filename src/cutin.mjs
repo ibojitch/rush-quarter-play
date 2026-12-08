@@ -99,6 +99,7 @@ export function createCutin({parent=document.querySelector('#game'),onCue=()=>{}
     if(o.characterImage)portrait.src=o.characterImage;
     art.style.backgroundImage=o.backgroundImage?'url('+JSON.stringify(String(o.backgroundImage))+')':'';
     overlay.dataset.effect=o.backgroundEffect??'burst';
+    overlay.dataset.fit=o.fitBanner?'wide':'default';
     for(const [prop,val] of Object.entries({'--ct-font':o.font,'--ct-size':o.fontSize,'--ct-color':o.color,
       '--ct-outline':o.outline,'--ct-stroke':o.outlineWidth,'--ct-shadow':o.shadow,'--ct-accent':o.accent})){
       if(val==null)overlay.style.removeProperty(prop);else overlay.style.setProperty(prop,String(val));

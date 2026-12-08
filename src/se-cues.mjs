@@ -23,7 +23,8 @@ export const cues={
   bossBoot:{synth:true,level:.44,pitch:1,priority:7,gap:.15},
   bossPhase:{synth:true,level:.45,pitch:1,priority:8,gap:.18},
   bossBurst:{synth:true,level:.36,pitch:1,priority:6,gap:.09},
-  bossFinal:{synth:true,level:.49,pitch:1,priority:8,gap:.15},
+  bossFinal:{asset:'./assets/boss_explosion.wav',full:true,level:.65,pitch:1,priority:11,gap:.15},
+  bossFanfare:{asset:'./assets/いーぼーじー！.mp3',full:true,fallback:'win',level:.75,pitch:1,priority:11,gap:.15},
   heal:{synth:true,level:.43,pitch:1,priority:7,gap:.10},
   win:{synth:true,level:.55,pitch:1,priority:10,gap:.3},
   lose:{synth:true,level:.47,pitch:1,priority:10,gap:.3}

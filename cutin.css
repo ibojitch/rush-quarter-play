@@ -28,3 +28,9 @@
 @media(max-width:480px) and (orientation:portrait){
   .cutin__portrait{left:3%;bottom:12%;height:47%;width:41%}
 }
+
+/* The boss caption fits the same frame as the scene, including the landscape letterbox. */
+.cutin[data-fit=wide]{container-type:size;--ct-size:min(12.25cqw,29cqh)}
+.cutin[data-fit=wide] .cutin__line,.cutin[data-fit=wide] .cutin__punch{white-space:nowrap;overflow-wrap:normal;max-width:none}
+.cutin[data-fit=wide] .cutin__line{font-size:.84em}
+.cutin[data-fit=wide] .cutin__portrait{z-index:1}

@@ -2,7 +2,7 @@
 import {assetUrl} from './asset-url.mjs';
 import {unpoTiming} from './unpo-finisher-view.mjs';
 export const finisherSettings={
-  text:['おまえのハートを','ぼじらせろ！'], label:'ウンポクリスタル・フィニッシュ',
+  text:['おまえのハートを','ぼじらせろ！！'], fitBanner:true, label:'ウンポクリスタル・フィニッシュ',
   characterImage:assetUrl('./assets/finisher-ibojitch.png'),
   backgroundEffect:'burst',
   outline:'#1b0d37',

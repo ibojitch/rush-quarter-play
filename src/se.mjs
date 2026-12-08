@@ -1,5 +1,5 @@
 import {assetUrl} from './asset-url.mjs';
-import {cues,cueFor,makeSynthetic} from './se-cues.mjs';
+import {cues,cueFor,makeSynthetic} from './se-cues.mjs?v=boss-finale-1';
 const key='rush-quarter.phase4.se.v1', cap=6, queueCap=8, queueAge=.28;
 const volume100=v=>Math.min(100,Math.max(0,Math.round(v)));
 export function attachSe({slider,value,getOutput,qa=false,muted=false}){
@@ -7,14 +7,14 @@ export function attachSe({slider,value,getOutput,qa=false,muted=false}){
   try{const saved=localStorage.getItem(key);if(saved!==null&&Number.isFinite(Number(saved)))volume=volume100(Number(saved));}catch{}
   let graph, bus, loop, cursor=0, assetsStarted=false, probe, samples, highWater=0, dropped=0;
   const bytes=new Map(), pcm=new Map(), synth=new Map(), voices=new Set(), last=new Map(), history=[], pending=[];
-  for(const [name,c] of Object.entries(cues))if(c.file){
-    bytes.set(name,fetch(assetUrl('./assets/se/'+c.file))
+  for(const [name,c] of Object.entries(cues))if(c.file||c.asset){
+    bytes.set(name,fetch(assetUrl(c.asset??('./assets/se/'+c.file)))
       .then(r=>r.ok?r.arrayBuffer():null).catch(()=>null));
   }
   function apply(){
     slider.value=String(volume);value.textContent=volume+'%';
     if(bus)bus.gain.setTargetAtTime(muted?0:volume/100*.72,graph.ctx.currentTime,.012);
-    if(volume===0){pending.length=0;stopBeam();}
+    if(volume===0)stopAll();
   }
   slider.addEventListener('input',()=>{
     volume=volume100(Number(slider.value));apply();
@@ -53,7 +53,7 @@ export function attachSe({slider,value,getOutput,qa=false,muted=false}){
       if(!assetsStarted){
         assetsStarted=true;
         for(const [name,p] of bytes)p.then(buf=>buf?ctx.decodeAudioData(buf):null)
-          .then(b=>{if(b)pcm.set(name,preprocess(b,cues[name]));}).catch(()=>{});
+          .then(b=>{if(b)pcm.set(name,cues[name].full?b:preprocess(b,cues[name]));}).catch(()=>{});
       }
     }catch{} // The game remains playable without audio.
   }
@@ -81,7 +81,7 @@ export function attachSe({slider,value,getOutput,qa=false,muted=false}){
   }
   document.addEventListener('visibilitychange',()=>{if(document.hidden)stopAll();});
   addEventListener('pagehide',stopAll);
-  function play(name,remaining=0,level=1){
+  function play(name,remaining=0,level=1,when){
     const c=cues[name];if(muted||!c||!bus||graph.ctx.state!=='running'||document.hidden||volume===0)return;
     const {ctx}=graph,now=ctx.currentTime,looped=name==='beamLoop'||name==='superBeamLoop';
     if(now-(last.get(name)??-Infinity)<c.gap||[...voices].some(v=>v.name===name)){
@@ -94,19 +94,20 @@ export function attachSe({slider,value,getOutput,qa=false,muted=false}){
     }
     try{
       const source=ctx.createBufferSource(), gain=ctx.createGain();
-      const asset=pcm.get(name);
-      if(!asset&&!synth.has(name))synth.set(name,makeSynthetic(ctx,name));
-      source.buffer=asset??synth.get(name);
+      const asset=pcm.get(name),fallback=c.fallback??name;
+      if(!asset&&!synth.has(fallback))synth.set(fallback,makeSynthetic(ctx,fallback));
+      source.buffer=asset??synth.get(fallback);
       source.playbackRate.value=c.pitch;
       source.loop=looped;
       gain.gain.value=looped?0:c.level*Math.min(1.15,Math.max(0,level));
       source.connect(gain);gain.connect(bus);
-      const v={name,source,gain,priority:c.priority,started:now};
+      const started=when??now;
+      const v={name,source,gain,priority:c.priority,started};
       source.onended=()=>unplug(v);
-      source.start(now);
+      source.start(started);
       voices.add(v);last.set(name,now);
       highWater=Math.max(highWater,voices.size);
-      if(qa){history.push({name,sample:Boolean(asset)});if(history.length>100)history.shift();}
+      if(qa){history.push({name,sample:Boolean(asset),started,duration:source.buffer.duration});if(history.length>100)history.shift();}
       if(looped){
         loop=v;gain.gain.linearRampToValueAtTime(c.level,now+.026);
         // Fail-safe cutoff even without another simulation/render frame.
@@ -114,6 +115,7 @@ export function attachSe({slider,value,getOutput,qa=false,muted=false}){
         gain.gain.setTargetAtTime(0,Math.max(now+.026,end-.045),.008);
         source.stop(end+.014);
       }
+      return v;
     }catch{}
   }
   function update(events,remaining=0,variant='normal'){
@@ -148,12 +150,18 @@ export function attachSe({slider,value,getOutput,qa=false,muted=false}){
       if(bus&&graph.ctx.state==='running')play(name,0,level);
       else {pending.push({cue:name,at:performance.now()/1000,level});if(pending.length>queueCap)pending.shift();}
     },
+    bossVictory(){
+      // Use one audio clock for both starts, independent of render rate and the result screen.
+      const explosion=play('bossFinal');
+      if(explosion)play('bossFanfare',0,1,explosion.started+2);
+    },
     reset(nextCursor=0){stopAll();cursor=nextCursor;last.clear();},
     report(){
       let peak=0;
       if(probe){probe.getFloatTimeDomainData(samples);for(const v of samples)peak=Math.max(peak,Math.abs(v));}
       return {volume,muted,decoded:pcm.size,state:graph?.ctx.state??'locked',assetCount:bytes.size,active:voices.size,highWater,dropped,
-        looping:Boolean(loop),loopName:loop?.name??null,history:[...history],peak,limit:graph?.limiterPeak??null};
+        looping:Boolean(loop),loopName:loop?.name??null,history:[...history],peak,limit:graph?.limiterPeak??null,
+        activeCues:qa?[...voices].map(v=>({name:v.name,started:v.started<=graph.ctx.currentTime})):undefined};
     },
     // Only the existing opt-in QA interface can request a saturated mix.
     audition:qa?names=>{names.slice(0,80).forEach(n=>play(n,(n==='beamLoop'||n==='superBeamLoop')?.65:0));return {voices:voices.size,dropped};}:undefined

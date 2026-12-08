@@ -3,10 +3,10 @@ import {attachDash} from './dash-input.mjs';
 import {addSpecialView} from './special-view.mjs';
 import {attachBgm} from './bgm.mjs?v=53fff61';
 import {makeAudioOutput} from './audio-output.mjs';
-import {attachSe} from './se.mjs?v=53fff61';
+import {attachSe} from './se.mjs?v=boss-finale-1';
 import {addUnpoFinisher,unpoTiming} from './unpo-finisher-view.mjs';
-import {createCutin} from './cutin.mjs';
-import {finisherSettings} from './finisher-config.mjs?v=44e5140';
+import {createCutin} from './cutin.mjs?v=boss-finale-1';
+import {finisherSettings} from './finisher-config.mjs?v=boss-finale-1';
 import {campaign,campaignSettings} from './stage-config.mjs?v=a17b780';
 import {createStage} from './stage.mjs';
 import {addFoundry,addStageScenery} from './stage-scenery.mjs?v=a17b780';
@@ -64,7 +64,7 @@ async function start(){
   const art=new Image();art.src=finisherSettings.characterImage;
   const dashButton=$('dash'), input=attachInput($('stick'),$('knob'),cfg.input), actions=attachActions($('attack'),$('guard'),{chargeSeconds:cfg.battle.player.spin.chargeSeconds});
   const dashInput=attachDash(dashButton,{available:()=>battle.dash.warts&&!stage.snapshot().inputLocked&&!cutin.snapshot().active,onCancel:()=>battle.cancelCharge()});
-  let debug=false,fps=0,debugClock=0,acc=0,last=performance.now(),queued=false,introBeat=-1,lastVersion=-1,enrageBefore=false,defeatBeat=0;
+  let debug=false,fps=0,debugClock=0,acc=0,last=performance.now(),queued=false,introBeat=-1,enrageBefore=false,defeatBeat=0;
   const clearInput=()=>{actions.release();input.release();dashInput.reset();queued=false;};
   function playFinisher(complete=false){
     if(!cutin.play(finisherSettings,()=>{unpoTarget=null;clearInput();acc=0;if(complete)stage.completeFinisher();}))return false;
@@ -73,7 +73,7 @@ async function start(){
     unpoFired=false;clearInput();acc=0;return true;
   }
   function reset(){
-    cutin.cancel();unpoTarget=null;se.reset();stage.reset();healingView.reset();clearInput();acc=0;introBeat=-1;lastVersion=-1;defeatBeat=0;enrageBefore=false;
+    cutin.cancel();unpoTarget=null;se.reset();stage.reset();healingView.reset();clearInput();acc=0;introBeat=-1;defeatBeat=0;enrageBefore=false;
     player.motion.reset();buddy.motion.reset();fx.reset();robots.reset();bossView.reset();
     bgm.setTrack(stage.snapshot().music);follow.update(battle.player,0,true);render(0);
   }
@@ -83,7 +83,7 @@ async function start(){
     if(!stage.jump(id))return false;
     healingView.reset(cursor);
     se.reset(cursor);
-    acc=0;introBeat=-1;lastVersion=-1;defeatBeat=0;enrageBefore=false;
+    acc=0;introBeat=-1;defeatBeat=0;enrageBefore=false;
     follow.update(battle.player,0,true);bgm.setTrack(stage.snapshot().music);render(0);return true;
   }
   const zoneSelect=$('debug-zone');
@@ -213,11 +213,11 @@ async function start(){
     if(s.mode==='defeat'){
       const cues=[.09,.34,.61,.92,1.24];
       while(defeatBeat<cues.length&&s.defeatTime+1e-8>=cues[defeatBeat]){
-        const final=defeatBeat===cues.length-1;se.effect(final?'bossFinal':'bossBurst',final?1.12:.74+defeatBeat*.095);defeatBeat++;
+        if(defeatBeat===cues.length-1)se.bossVictory();
+        else se.effect('bossBurst',.74+defeatBeat*.095);
+        defeatBeat++;
       }
     }else if(s.mode!=='clear')defeatBeat=0;
-    if(s.mode==='clear'&&lastVersion!==s.version)se.effect('win');
-    lastVersion=s.version;
     if(s.boss?.state==='Enrage'&&!enrageBefore)se.effect('bossPhase');
     enrageBefore=s.boss?.state==='Enrage';
   }
