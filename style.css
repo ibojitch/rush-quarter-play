@@ -426,6 +426,10 @@ button{font:inherit;cursor:pointer;color:var(--cream);border:1px solid var(--out
   padding:max(20px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right))
     max(20px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));
 }
+#resume-fullscreen:not([hidden]) {
+  position:absolute;z-index:3;left:50%;transform:translateX(-50%);bottom:max(14px,2.1cqw);
+  min-height:44px;padding:5px 12px;background:#142932f5;font-size:clamp(.78rem,2cqw,.95rem);white-space:nowrap;
+}
 #rotate-notice .rotate-icon {display:block;color:var(--mint);font:500 3rem/1 system-ui;}
 #rotate-notice h2 {font-size:clamp(1.4rem,6.2vw,2rem);margin:.5em 0 .35em;}
 #rotate-notice p {font-size:.9rem;color:var(--muted);margin:0;}

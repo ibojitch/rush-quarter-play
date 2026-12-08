@@ -2,7 +2,7 @@ import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {assetUrl} from './asset-url.mjs?v=cast-refresh-1';
 
-export const unpoTiming=Object.freeze({pass:.19,beam:.48,hit:.83,caption:1.10,end:2.37});
+export const unpoTiming=Object.freeze({pass:.19,beam:.48,hit:.83,end:1.39});
 const clamp=x=>Math.max(0,Math.min(1,x));
 const between=(t,a,b)=>clamp((t-a)/(b-a));
 const ease=x=>x*x*(3-2*x);

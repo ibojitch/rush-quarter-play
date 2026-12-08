@@ -4,9 +4,9 @@ import {addSpecialView} from './special-view.mjs';
 import {attachBgm} from './bgm.mjs?v=53fff61';
 import {makeAudioOutput} from './audio-output.mjs';
 import {attachSe} from './se.mjs?v=unpo-boss-1';
-import {addUnpoFinisher,unpoTiming} from './unpo-finisher-view.mjs?v=cast-refresh-1';
+import {addUnpoFinisher,unpoTiming} from './unpo-finisher-view.mjs?v=finisher-restore-1';
 import {createCutin} from './cutin.mjs?v=boss-hold-1';
-import {finisherSettings} from './finisher-config.mjs?v=cast-refresh-1';
+import {finisherSettings,finisherLeadRate} from './finisher-config.mjs?v=finisher-restore-1';
 import {campaign,campaignSettings} from './stage-config.mjs?v=unpo-boss-1';
 import {createStage} from './stage.mjs?v=unpo-boss-1';
 import {addFoundry,addStageScenery} from './stage-scenery.mjs?v=a17b780';
@@ -40,8 +40,8 @@ async function start(){
   let playing=false,beamSocket;
   const game=$('game'), playFrame=$('play-frame');
   const touch=matchMedia('(pointer: coarse)'),landscapeTouch=matchMedia('(orientation: landscape) and (pointer: coarse)');
-  const rotateNotice=$('rotate-notice');
-  let rotationPaused=false;
+  const rotateNotice=$('rotate-notice'),resumeFullscreen=$('resume-fullscreen');
+  let rotationPaused=false,enteredFullscreen=false;
   const needsLandscape=()=>touch.matches&&!landscapeTouch.matches;
   $('title-hero').src=assetUrl('./assets/title-ibojitch.webp');
   if(q.get('drill')==='boss')show($('title-subtitle'),'練習：黒鉄重装機 モノリス');
@@ -62,26 +62,42 @@ async function start(){
   const fx=addBattleView(view.scene,cfg,player),specialView=addSpecialView(view.scene,cfg.special);
   const cutin=createCutin({parent:$('game'),onCue:name=>se.effect(name,finisherSettings.soundLevel),onDuck:n=>bgm.setDuck(n)});
   const unpo=addUnpoFinisher(view.scene);
-  let unpoTarget=null;
+  let finale=null;
   const emitter=buddy.group.getObjectByName('BeamOrigin');
   const art=new Image();art.src=finisherSettings.characterImage;
   const dashButton=$('dash'), input=attachInput($('stick'),$('knob'),cfg.input), actions=attachActions($('attack'),$('guard'),{chargeSeconds:cfg.battle.player.spin.chargeSeconds});
-  const dashInput=attachDash(dashButton,{available:()=>battle.dash.warts&&!stage.snapshot().inputLocked&&!cutin.snapshot().active,onCancel:()=>battle.cancelCharge()});
+  const dashInput=attachDash(dashButton,{available:()=>battle.dash.warts&&!stage.snapshot().inputLocked&&!finale,onCancel:()=>battle.cancelCharge()});
   let debug=false,fps=0,debugClock=0,acc=0,last=performance.now(),queued=false,introBeat=-1,enrageBefore=false,defeatBeat=0;
   const clearInput=()=>{actions.release();input.release();dashInput.reset();queued=false;};
   function playFinisher(complete=false){
-    if(!cutin.play(finisherSettings,()=>{unpoTarget=null;clearInput();acc=0;if(complete)stage.completeFinisher();}))return false;
+    if(finale||!cutin.play(finisherSettings))return false;
     const boss=stage.snapshot().boss,p=battle.player,f=follow.basis.forward;
-    unpoTarget=boss?{x:boss.x,z:boss.z,y:1.75,radius:boss.radius}:{x:p.x+f.x*3.2,z:p.z+f.z*3.2,y:1.55};
+    const target=boss?{x:boss.x,z:boss.z,y:1.75,radius:boss.radius}:{x:p.x+f.x*3.2,z:p.z+f.z*3.2,y:1.55};
+    finale={target,complete,time:0};
     clearInput();acc=0;return true;
   }
+  function advanceFinisher(dt){
+    const f=finale;
+    // The overlay runs on real time. No 3D attack time passes under it.
+    if(cutin.snapshot().active){cutin.step(dt);return;}
+    const before=f.time;
+    // Spend the part of this frame before contact at half speed, the rest at normal speed.
+    const slowWall=Math.min(dt,Math.max(0,unpoTiming.hit-before)/finisherLeadRate);
+    f.time=Math.min(unpoTiming.end,before+slowWall*finisherLeadRate+(dt-slowWall));
+    if(before<unpoTiming.beam&&f.time>=unpoTiming.beam)se.effect('superBeam',.8);
+    if(before<unpoTiming.hit&&f.time>=unpoTiming.hit)se.effect('finisherImpact',finisherSettings.soundLevel);
+    if(f.time>=unpoTiming.end){
+      finale=null;clearInput();acc=0;
+      if(f.complete)stage.completeFinisher();
+    }
+  }
   function reset(){
-    cutin.cancel();unpoTarget=null;se.reset();stage.reset();healingView.reset();clearInput();acc=0;introBeat=-1;defeatBeat=0;enrageBefore=false;
+    cutin.cancel();finale=null;se.reset();stage.reset();healingView.reset();clearInput();acc=0;introBeat=-1;defeatBeat=0;enrageBefore=false;
     player.motion.reset();buddy.motion.reset();fx.reset();robots.reset();bossView.reset();
     bgm.setTrack(stage.snapshot().music);follow.update(battle.player,0,true);render(0);
   }
   function jump(id){
-    cutin.cancel();unpoTarget=null;clearInput();fx.reset();robots.reset();bossView.reset();
+    cutin.cancel();finale=null;clearInput();fx.reset();robots.reset();bossView.reset();
     const cursor=id==='start'?0:(battle.events.at(-1)?.id??0);
     if(!stage.jump(id))return false;
     healingView.reset(cursor);
@@ -182,10 +198,10 @@ async function start(){
   function render(dt,draw=true){
     const s=stage.snapshot(),t=Math.min(1,Math.max(0,acc/cfg.loop.step));
     const p=interpolate(battle.player,t),b=interpolate(battle.buddy,t);
-    const cinematic=cutin.snapshot();
+    const attackTime=finale?.time??0,startingFinisher=finale&&!cutin.snapshot().active;
     const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const shot=cinematic.active&&unpoTarget&&!reduced?unpo.pose(cinematic.time,unpoTarget,follow.basis):null;
-    const motionDt=cinematic.active?0:dt;
+    const shot=startingFinisher&&!reduced?unpo.pose(attackTime,finale.target,follow.basis):null;
+    const motionDt=finale?0:dt;
     if(shot){
       player.update(shot.p,0,0,'Attack',{warts:true,spinProgress:shot.swing});
       buddy.update(shot.b,0,0,'BeamAttack',{beamProgress:shot.beamPose});
@@ -207,7 +223,7 @@ async function start(){
       if(n&&!matchMedia('(prefers-reduced-motion: reduce)').matches)follow.camera.position.x+=.075*n*Math.sin(performance.now()*.049);
       healingView.render({items:s.items,events:battle.events,player:p,camera:follow.camera,dt:motionDt});
       fx.render(battle,t,debug);specialView.render(battle,debug);
-      unpo.draw(cinematic.time,shot,emitter,shot&&bpos?bossView.chest():null);
+      unpo.draw(attackTime,shot,emitter,shot&&bpos?bossView.chest():null);
       view.renderer.render(view.scene,follow.camera);status(s);
       if(debug&&debugClock<=0){debugInfo(s);debugClock=cfg.debug.refreshSeconds;}
     }
@@ -230,22 +246,17 @@ async function start(){
   }
   function frame(raw,draw=true){
     if(!playing||needsLandscape()){clearInput();acc=0;return;}
-    const delta=Math.max(0,Math.min(raw,cfg.loop.maxDelta)),before=stage.snapshot(),beat=cutin.snapshot(),wasCut=beat.active;
-    if(wasCut&&unpoTarget){
-      const to=beat.time+Math.max(0,raw);
-      if(beat.time<unpoTiming.beam&&to>=unpoTiming.beam)se.effect('superBeam',.8);
-      if(beat.time<unpoTiming.hit&&to>=unpoTiming.hit)se.effect('finisherImpact',finisherSettings.soundLevel);
-    }
-    cutin.step(Math.max(0,raw));
-    if(!wasCut)stage.advancePresentation(Math.max(0,raw));
+    const elapsed=Math.max(0,raw),delta=Math.min(elapsed,cfg.loop.maxDelta),before=stage.snapshot(),wasFinisher=Boolean(finale);
+    if(wasFinisher)advanceFinisher(elapsed);
+    else stage.advancePresentation(elapsed);
     let s=stage.snapshot();
-    const lock=wasCut||before.inputLocked||s.inputLocked;
+    const lock=wasFinisher||before.inputLocked||s.inputLocked;
     if(lock)clearInput();
     const action=lock?{}:actions.read(),move=lock?{x:0,y:0}:input.read();
     queued||=action.attack;
     if(delta>0)fps=fps?fps+(1/delta-fps)*smooth(5,delta):1/delta;
     debugClock-=delta;
-    if(wasCut||!['fight','travel'].includes(s.mode))acc=0;
+    if(wasFinisher||!['fight','travel'].includes(s.mode))acc=0;
     else{
       acc+=delta;
       while(acc+1e-10>=cfg.loop.step){
@@ -253,14 +264,14 @@ async function start(){
         stage.step(inputLocked?{x:0,y:0}:{...move,guard:action.guard,attack:queued,...dashInput.read()},cfg.loop.step);
         queued=false;acc=Math.max(0,acc-cfg.loop.step);
         s=stage.snapshot();
-        if(s.mode==='finisher'){if(!cutin.snapshot().active)playFinisher(true);acc=0;break;}
+        if(s.mode==='finisher'){if(!finale)playFinisher(true);acc=0;break;}
         if(!['fight','travel'].includes(s.mode)){acc=0;clearInput();break;}
         if(s.inputLocked)clearInput();
       }
     }
     s=stage.snapshot();
     bgm.setTrack(s.music);bgm.update(Math.max(0,raw));sounds(s);
-    se.update(battle.events,s.inputLocked||cutin.snapshot().active?0:battle.beam?.remaining,battle.beam?.kind);
+    se.update(battle.events,s.inputLocked||finale?0:battle.beam?.remaining,battle.beam?.kind);
     render(delta,draw);
   }
   function raf(now){const dt=(now-last)/1000;last=now;if(!document.hidden)frame(dt);requestAnimationFrame(raf);}
@@ -273,6 +284,7 @@ async function start(){
     rotationPaused=playing&&needsLandscape();
     rotateNotice.hidden=!rotationPaused;
     playFrame.inert=rotationPaused;
+    updateFullscreenButton();
     if(rotationPaused&&!previous){
       se.update([],0);
       rotateNotice.focus({preventScroll:true});
@@ -285,12 +297,19 @@ async function start(){
   toggleDebug(q.has('debug'));splash.hidden=true;
   const startButton=$('start-game');
   startButton.disabled=false;
+  function updateFullscreenButton(){
+    if(document.fullscreenElement===document.documentElement)enteredFullscreen=true;
+    resumeFullscreen.hidden=!(playing&&landscapeTouch.matches&&enteredFullscreen&&!document.fullscreenElement);
+  }
+  document.addEventListener('fullscreenchange',updateFullscreenButton);
+  resumeFullscreen.addEventListener('click',requestLandscapeFullscreen);
   function requestLandscapeFullscreen(){
     const element=document.documentElement;
     if(!touch.matches||typeof element.requestFullscreen!=='function'||document.fullscreenEnabled===false)return;
     // Call directly from the tap; orientation locking generally requires fullscreen.
     try{
       void Promise.resolve(element.requestFullscreen()).then(()=>{
+        updateFullscreenButton();
         if(document.fullscreenElement===element)return screen.orientation?.lock?.('landscape');
       }).catch(()=>{}); // Denied/unsupported: the rotation notice is the fallback.
     }catch{}
@@ -308,7 +327,7 @@ async function start(){
   const report=()=>({playing,rotationPaused,soundOn,stage:stage.snapshot(),time:battle.time,player:{...battle.player,motion:player.motion.state,visibleYaw:player.group.rotation.y,spinExtension:player.motion.spinExtension},buddy:{...battle.buddy,motion:buddy.motion.state},
     enemies:battle.enemies,enemy:battle.enemy,events:battle.events,dash:battle.dash,charge:battle.charge,beam:battle.beam,rescueUsed:battle.rescueUsed,
     hitFx:fx.preview,wartView:{visible:player.toggled.visible,glow:player.chargeGlow,emissive:[...player.wartMats.keys()].map(m=>m.emissiveIntensity*Math.max(m.emissive.r,m.emissive.g,m.emissive.b))},
-    cutin:cutin.snapshot(),unpoFinisher:unpo.report(),bossView:bossView.report(),music:bgm.report(),sound:se.report(),robots:robots.report(),triangles:view.renderer.info.render.triangles,
+    cutin:cutin.snapshot(),unpoFinisher:{...unpo.report(),time:finale?.time??null},bossView:bossView.report(),music:bgm.report(),sound:se.report(),robots:robots.report(),triangles:view.renderer.info.render.triangles,
     healingView:healingView.report(),stationView:scenery.report(),foundry,district,drawCalls:view.renderer.info.render.calls,viewport:{w:game.clientWidth,h:game.clientHeight},renderSize:{w:stageEl.clientWidth,h:stageEl.clientHeight},landscapeTouch:landscapeTouch.matches,debug,input:input.read()});
   window.__rushQA={report,reset,jump,
     advance(seconds,rate=60){if(!Number.isFinite(seconds)||seconds<0||seconds>15||![30,60,120].includes(rate))throw Error('bad QA step');
