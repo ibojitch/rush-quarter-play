@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>キレ次元ラッシュ / Phase 5</title><link rel="icon" href="data:,"><link rel="stylesheet" href="./style.css?v=touch-landscape-1"><link rel="stylesheet" href="./cutin.css?v=boss-finale-1">
+<title>キレ次元ラッシュ / Phase 5</title><link rel="icon" href="data:,"><link rel="stylesheet" href="./style.css?v=mobile-landscape-1"><link rel="stylesheet" href="./cutin.css?v=boss-finale-1">
 <script type="importmap">{"imports":{"three":"./vendor/package/build/three.module.js","three/addons/":"./vendor/package/examples/jsm/"}}</script>
 </head><body>
 <main id="game" data-title="true" aria-label="キレ次元ラッシュ">
@@ -57,5 +57,11 @@
   <div class="actions" aria-label="戦闘操作"><button id="dash" type="button" aria-label="ハゲダッシュ：押して溜め、離して発動" disabled><b id="dash-label">ダッシュ</b><small>押して離す</small></button><button id="guard" type="button" disabled><b>ガード</b><small><span class="key-hint">K · </span>長押し</small></button><button id="attack" type="button" aria-label="攻撃：離して発動、長押しで回転斬り" disabled><b id="attack-label">攻撃</b><small>J · 長押し回転</small></button></div>
   <div class="hint">WASD / 矢印キー <span>｜</span> J 離して攻撃・長押しで回転斬り / K ガード / Space ダッシュ</div>
   </div>
-</main><script type="module" src="./src/main.mjs?v=damage-int-1"></script>
+  <section id="rotate-notice" hidden tabindex="-1" aria-labelledby="rotate-title">
+    <div><span class="rotate-icon" aria-hidden="true">↻</span>
+      <h2 id="rotate-title">スマホを横にしてね</h2>
+      <p>横向きになるとプレイできます。<br>画面が回らないときは、端末の回転ロックを解除してね。</p>
+    </div>
+  </section>
+</main><script type="module" src="./src/main.mjs?v=mobile-landscape-1"></script>
 </body></html>

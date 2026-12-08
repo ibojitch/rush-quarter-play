@@ -39,7 +39,10 @@ $('sound-master').addEventListener('click',()=>{
 async function start(){
   let playing=false,beamSocket;
   const game=$('game'), playFrame=$('play-frame');
-  const landscapeTouch=matchMedia('(orientation: landscape) and (pointer: coarse)');
+  const touch=matchMedia('(pointer: coarse)'),landscapeTouch=matchMedia('(orientation: landscape) and (pointer: coarse)');
+  const rotateNotice=$('rotate-notice');
+  let rotationPaused=false;
+  const needsLandscape=()=>touch.matches&&!landscapeTouch.matches;
   $('title-hero').src=assetUrl('./assets/title-ibojitch.webp');
   if(q.get('drill')==='boss')show($('title-subtitle'),'練習：黒鉄重装機 モノリス');
   const stage=createStage({cfg,spec:campaign,makeBattle:c=>createBattle(c,{beamSocket:p=>beamSocket?.(p)}),drill:q.get('drill')==='boss'});
@@ -98,7 +101,7 @@ async function start(){
   $('debug').onclick=()=>toggleDebug(!debug);$('reset').onclick=reset;$('rematch').onclick=reset;
   addEventListener('keydown',e=>{
     if(e.repeat||e.altKey||e.ctrlKey||e.metaKey||e.target?.closest?.('input,select,textarea'))return;
-    if(playing&&(e.code==='F2'||e.code==='KeyR')){e.preventDefault();e.code==='F2'?toggleDebug(!debug):reset();}
+    if(playing&&!needsLandscape()&&(e.code==='F2'||e.code==='KeyR')){e.preventDefault();e.code==='F2'?toggleDebug(!debug):reset();}
   });
   const clear=()=>{clearInput();acc=0;last=performance.now();};
   document.addEventListener('visibilitychange',clear);addEventListener('blur',clear);
@@ -226,7 +229,7 @@ async function start(){
     enrageBefore=s.boss?.state==='Enrage';
   }
   function frame(raw,draw=true){
-    if(!playing){clearInput();return;}
+    if(!playing||needsLandscape()){clearInput();acc=0;return;}
     const delta=Math.max(0,Math.min(raw,cfg.loop.maxDelta)),before=stage.snapshot(),beat=cutin.snapshot(),wasCut=beat.active;
     if(wasCut&&unpoTarget){
       const to=beat.time+Math.max(0,raw);
@@ -263,24 +266,46 @@ async function start(){
   function raf(now){const dt=(now-last)/1000;last=now;if(!document.hidden)frame(dt);requestAnimationFrame(raf);}
   function updateOrientation(){
     clear();
-    // Keep the finisher inside the landscape frame without changing its portrait layout.
-    (landscapeTouch.matches?playFrame:game).append(game.querySelector('.cutin'));
+    // Reparent only when necessary so rotation preserves any active cut-in.
+    const overlay=game.querySelector('.cutin'),parent=landscapeTouch.matches?playFrame:game;
+    if(overlay.parentElement!==parent)parent.append(overlay);
+    const previous=rotationPaused;
+    rotationPaused=playing&&needsLandscape();
+    rotateNotice.hidden=!rotationPaused;
+    playFrame.inert=rotationPaused;
+    if(rotationPaused&&!previous){
+      se.update([],0);
+      rotateNotice.focus({preventScroll:true});
+    }else if(previous&&!rotationPaused)stageEl.focus({preventScroll:true});
   }
+  touch.addEventListener('change',updateOrientation);
   landscapeTouch.addEventListener('change',updateOrientation);
   updateOrientation();
   bgm.setTrack('silent');
   toggleDebug(q.has('debug'));splash.hidden=true;
   const startButton=$('start-game');
   startButton.disabled=false;
+  function requestLandscapeFullscreen(){
+    const element=document.documentElement;
+    if(!touch.matches||typeof element.requestFullscreen!=='function'||document.fullscreenEnabled===false)return;
+    // Call directly from the tap; orientation locking generally requires fullscreen.
+    try{
+      void Promise.resolve(element.requestFullscreen()).then(()=>{
+        if(document.fullscreenElement===element)return screen.orientation?.lock?.('landscape');
+      }).catch(()=>{}); // Denied/unsupported: the rotation notice is the fallback.
+    }catch{}
+  }
   startButton.addEventListener('click',()=>{
     if(playing)return;
     playing=true;clearInput();acc=0;last=performance.now();
-    $('game').dataset.title='false';$('title-screen').hidden=true;stageEl.tabIndex=-1;stageEl.focus({preventScroll:true});
+    game.dataset.title='false';$('title-screen').hidden=true;stageEl.tabIndex=-1;
+    requestLandscapeFullscreen();updateOrientation();
+    if(!rotationPaused)stageEl.focus({preventScroll:true});
     bgm.setTrack(stage.snapshot().music);render(0);
   });
   document.documentElement.dataset.game='ready';
   if(!qa){requestAnimationFrame(raf);return;}
-  const report=()=>({playing,soundOn,stage:stage.snapshot(),time:battle.time,player:{...battle.player,motion:player.motion.state,visibleYaw:player.group.rotation.y,spinExtension:player.motion.spinExtension},buddy:{...battle.buddy,motion:buddy.motion.state},
+  const report=()=>({playing,rotationPaused,soundOn,stage:stage.snapshot(),time:battle.time,player:{...battle.player,motion:player.motion.state,visibleYaw:player.group.rotation.y,spinExtension:player.motion.spinExtension},buddy:{...battle.buddy,motion:buddy.motion.state},
     enemies:battle.enemies,enemy:battle.enemy,events:battle.events,dash:battle.dash,charge:battle.charge,beam:battle.beam,rescueUsed:battle.rescueUsed,
     hitFx:fx.preview,wartView:{visible:player.toggled.visible,glow:player.chargeGlow,emissive:[...player.wartMats.keys()].map(m=>m.emissiveIntensity*Math.max(m.emissive.r,m.emissive.g,m.emissive.b))},
     cutin:cutin.snapshot(),unpoFinisher:unpo.report(),bossView:bossView.report(),music:bgm.report(),sound:se.report(),robots:robots.report(),triangles:view.renderer.info.render.triangles,

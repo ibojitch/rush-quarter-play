@@ -405,7 +405,7 @@ button{font:inherit;cursor:pointer;color:var(--cream);border:1px solid var(--out
   #game[data-title=false] #play-frame #stage-banner {top:33%;}
   #game[data-title=false] #play-frame .cutin__banner {padding-inline:3%;}
   #game[data-title=false] #play-frame .cutin__copy {font-size:var(--ct-size,8.5cqw);}
-  #game[data-title=false] #play-frame .input-deck {left:2.6625cqw;bottom:1.9125cqw;}
+  #game[data-title=false] #play-frame .input-deck {left:max(16px,2.6625cqw);bottom:max(14px,1.9125cqw);}
   #game[data-title=false] #play-frame #stick {width:15.925cqw;height:15.925cqw;}
   #game[data-title=false] #play-frame #knob {width:40.8163%;height:40.8163%;}
   #game[data-title=false] #play-frame .actions {position:absolute;inset:0;display:block;padding:0;pointer-events:none;}
@@ -418,3 +418,14 @@ button{font:inherit;cursor:pointer;color:var(--cream);border:1px solid var(--out
   #game[data-title=false] #play-frame .actions #dash {left:86.2cqw;bottom:17.4cqw;width:9.425cqw;height:9.425cqw;font-size:1.7875cqw;}
   #game[data-title=false] #play-frame .actions #attack {left:83.7875cqw;bottom:3.75cqw;width:10.4cqw;height:10.4cqw;font-size:2.4375cqw;}
 }
+
+/* A game-only orientation pause: never block the title or desktop play. */
+#rotate-notice:not([hidden]) {
+  position:absolute;z-index:200;inset:0;display:grid;place-items:center;text-align:center;
+  background:#101722;color:var(--cream);outline:none;
+  padding:max(20px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right))
+    max(20px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));
+}
+#rotate-notice .rotate-icon {display:block;color:var(--mint);font:500 3rem/1 system-ui;}
+#rotate-notice h2 {font-size:clamp(1.4rem,6.2vw,2rem);margin:.5em 0 .35em;}
+#rotate-notice p {font-size:.9rem;color:var(--muted);margin:0;}
