@@ -28,7 +28,7 @@ export function createBattle(cfg,{beamSocket=()=>undefined}={}){
     seed=(Math.imul(seed,1664525)+1013904223)>>>0;
     return t+ac.intervalMin+(ac.intervalMax-ac.intervalMin)*(seed/4294967296);
   }
-  let crates,dash,beam,beamView,nextWarts,practice,charge;
+  let crates,dash,beam,beamView,nextWarts,regrownAt,practice,charge;
   const dashMultiplier=kind=>kind==='super'?dc.superAttackMultiplier:kind==='normal'?dc.attackMultiplier:1;
   const superBeamCfg={...lc,dps:lc.superDps};
   const col=createCollision(cfg.world,()=>crates??[]);
@@ -59,7 +59,7 @@ export function createBattle(cfg,{beamSocket=()=>undefined}={}){
     t=0;id=0;events=[];finisherTarget=null;rescueUsed=false;recoiled.clear();
     // Reproducible random spacing across framerates and playtest resets.
     seed=cfg.buddyAttackSeed??0x5a17d3;attackReady=nextAllyAttack();lastDamage=null;outcome=null;buddyMode='Idle';side=-1;yieldUntil=0;
-    crates=makeCrates(cfg.special.crates);dash=null;beam=null;beamView=null;nextWarts=null;charge=null;
+    crates=makeCrates(cfg.special.crates);dash=null;beam=null;beamView=null;nextWarts=null;regrownAt=null;charge=null;
     player=actor(cfg.world.start.player,cfg.player,'Idle',makeVitals(pc));
     buddy=actor(cfg.world.start.buddy,cfg.buddy,'Idle');
     enemies=cfg.enemies.map(makeEnemy);
@@ -159,7 +159,7 @@ export function createBattle(cfg,{beamSocket=()=>undefined}={}){
   }
   function updateWarts(){
     if(dash&&t+EPS>=dash.end)stopDash(dash.end);
-    if(nextWarts!==null&&t+EPS>=nextWarts){nextWarts=null;player.defense=pc.defense;add('warts',player);}
+    if(nextWarts!==null&&t+EPS>=nextWarts){nextWarts=null;regrownAt=t;player.defense=pc.defense;add('warts',player);}
   }
   function startDash(velocity,kind){
     if(dash||nextWarts!==null)return;
@@ -418,7 +418,7 @@ export function createBattle(cfg,{beamSocket=()=>undefined}={}){
       return {active:Boolean(charge),seconds,ready:charge?.ready??false,progress:charge?Math.min(1,seconds/Math.max(EPS,dc.chargeSeconds)):0};
     },
     get dash(){return {active:Boolean(dash),kind:dash?.kind??null,remaining:Math.max(0,(dash?.end??t)-t),
-      warts:!dash&&nextWarts===null,regrowth:Math.max(0,(dash?dash.end+dc.regrowthSeconds:(nextWarts??t))-t),
+      warts:!dash&&nextWarts===null,regrownAt,regrowth:Math.max(0,(dash?dash.end+dc.regrowthSeconds:(nextWarts??t))-t),
       attackMultiplier:dashMultiplier(dash?.kind),defenseMultiplier:dash||nextWarts!==null?dc.baldDefenseMultiplier:1,combo:Boolean(dash?.used||beam)};},
     get distance(){return distance(player,buddy)},get aiState(){return beam?'BeamAttack':buddyMode},
     get outcome(){return outcome},get events(){return events},get lastDamage(){return lastDamage},

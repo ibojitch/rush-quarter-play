@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {attachLocomotion} from './animation.mjs?v=56bd871';
-import {chargeVisual as cv} from './charge-visual-config.mjs';
+import {chargeVisual as cv} from './charge-visual-config.mjs?v=wart-regrowth-1';
 function socketPositions(gltf){
   const emitter=gltf.scene.getObjectByName('BeamOrigin'), clip=gltf.animations.find(x=>x.name==='BeamAttack');
   if(!emitter||!clip)throw Error('Missing BeamOrigin or BeamAttack in companion GLB');
@@ -123,10 +123,12 @@ export function createScene(element,cfg,keepBuffer=false){
     const beamSocket=fighter?null:socketPositions(gltf);
     const toggled=gltf.scene.getObjectByName(fighter?'Ibojitch_Warts':'Kirejitch_Bandage');
     if(!toggled)throw Error('Missing character accessory in GLB: '+url);
-    const wartMats=new Map();
+    const wartMats=new Map(), wartMorphs=[];
     // Isolate these from body hit-flash materials so only the wart meshes glow.
     if(fighter)toggled.traverse(node=>{
       if(!node.isMesh)return;
+      const morph=node.morphTargetDictionary?.WartsBuried;
+      if(morph!==undefined)wartMorphs.push([node.morphTargetInfluences,morph]);
       const clone=source=>{
         if(!source.emissive)return source;
         const m=source.clone();
@@ -135,16 +137,20 @@ export function createScene(element,cfg,keepBuffer=false){
       };
       node.material=Array.isArray(node.material)?node.material.map(clone):clone(node.material);
     });
+    if(fighter&&!wartMorphs.length)throw Error('Missing WartsBuried pose in player GLB: '+url);
     const gold=new THREE.Color(cv.wartGold),spark=new THREE.Color(cv.wartEmission);
     let chargeGlow=0;
     const motion=attachLocomotion(gltf,cfg,fighter);
     const shadow=piece(new THREE.CircleGeometry(cfg.render.shadowRadius,24),new THREE.MeshBasicMaterial({color:0x102c30,transparent:true,opacity:.32,depthWrite:false}),0,.026,0,scene);
     shadow.rotation.x=-Math.PI/2;shadow.scale.y=.72;
     const guide=ring(radius,color,scene);
-    const view={motion,group,guide,skinned,beamSocket,toggled,wartMats,get chargeGlow(){return chargeGlow;},meta:{clips:gltf.animations.map(x=>x.name),meshes:skinned.length},update(p,speed,dt,state,details={}){
+    const view={motion,group,guide,skinned,beamSocket,toggled,wartMats,get chargeGlow(){return chargeGlow;},get wartInset(){return wartMorphs[0]?.[0][wartMorphs[0][1]]??0;},meta:{clips:gltf.animations.map(x=>x.name),meshes:skinned.length},update(p,speed,dt,state,details={}){
       group.position.set(p.x,0,p.z);group.rotation.y=p.yaw+2*Math.PI*Math.min(1,Math.max(0,((details.spinProgress??0)-.16)/.65));shadow.position.x=guide.position.x=p.x;shadow.position.z=guide.position.z=p.z;
       motion.update(speed,dt,state,details);
       toggled.visible=fighter?details.warts!==false:state!=='BeamAttack';
+      const u=Math.min(1,Math.max(0,(details.wartGrowthAge??cv.wartGrowSeconds)/cv.wartGrowSeconds));
+      const inset=toggled.visible?1-u*u*(3-2*u):1;
+      for(const [weights,index] of wartMorphs)weights[index]=inset;
       chargeGlow=fighter&&toggled.visible&&details.charge?.active?Math.min(1,Math.max(0,details.charge.progress??0)):0;
       for(const [m,s] of wartMats){
         const amount=chargeGlow ** .72;

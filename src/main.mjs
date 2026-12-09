@@ -16,10 +16,10 @@ import {addBossView} from './boss-view.mjs?v=unpo-boss-1';
 import {addRobotViews} from './robot-view.mjs?v=unpo-boss-1';
 import {attachInput} from './input.mjs';
 import {attachActions} from './action-input.mjs?v=56bd871';
-import {createBattle} from './battle.mjs?v=unpo-boss-1';
+import {createBattle} from './battle.mjs?v=wart-regrowth-1';
 import {interpolate,smooth} from './simulation.mjs';
 import {createFollowCamera} from './camera.mjs';
-import {createScene} from './scene.mjs?v=a17b780';
+import {createScene} from './scene.mjs?v=wart-regrowth-1';
 import {addBattleView} from './battle-view.mjs?v=unpo-boss-1';
 
 const $=id=>document.getElementById(id), q=new URLSearchParams(location.search),qa=q.has('qa');
@@ -54,7 +54,7 @@ async function start(){
   resize();new ResizeObserver(resize).observe(stageEl);
   follow.update(battle.player,0,true);
   const [player,buddy,robots,bossView,foundry]=await Promise.all([
-    view.actor(assetUrl(cfg.assets.player,'cast-refresh-1'),cfg.player.radius,0xf6b6ff,true),view.actor(assetUrl(cfg.assets.buddy,'cast-refresh-1'),cfg.buddy.radius,0xffda85),
+    view.actor(assetUrl(cfg.assets.player,'wart-regrowth-1'),cfg.player.radius,0xf6b6ff,true),view.actor(assetUrl(cfg.assets.buddy,'cast-refresh-1'),cfg.buddy.radius,0xffda85),
     addRobotViews(view.scene,cfg,battle),addBossView(view.scene,cfg),
     addFoundry(view.scene,campaign.zones.find(zone=>zone.kind==='boss'))
   ]);
@@ -206,7 +206,8 @@ async function start(){
       player.update(shot.p,0,0,'Attack',{warts:true,spinProgress:shot.swing});
       buddy.update(shot.b,0,0,'BeamAttack',{beamProgress:shot.beamPose});
     }else{
-      player.update(p,battle.player.speed,motionDt,battle.player.state,{warts:battle.dash.warts,charge:battle.charge,attackLength:battle.player.attackLength,spinProgress:battle.player.state==='Attack'&&battle.player.attackVariant==='spin'?Math.max(0,Math.min(1,(battle.time-battle.player.stateSince)/battle.player.attackLength)):null});
+      const dash=battle.dash;
+      player.update(p,battle.player.speed,motionDt,battle.player.state,{warts:dash.warts,wartGrowthAge:reduced||dash.regrownAt===null?undefined:battle.time-dash.regrownAt,charge:battle.charge,attackLength:battle.player.attackLength,spinProgress:battle.player.state==='Attack'&&battle.player.attackVariant==='spin'?Math.max(0,Math.min(1,(battle.time-battle.player.stateSince)/battle.player.attackLength)):null});
       buddy.update(b,battle.buddy.speed,motionDt,battle.buddy.state,{beamProgress:battle.beam?.progress,attackLength:battle.buddy.attackLength});
     }
     const bpos=s.boss;
@@ -326,7 +327,7 @@ async function start(){
   if(!qa){requestAnimationFrame(raf);return;}
   const report=()=>({playing,rotationPaused,soundOn,stage:stage.snapshot(),time:battle.time,player:{...battle.player,motion:player.motion.state,visibleYaw:player.group.rotation.y,spinExtension:player.motion.spinExtension},buddy:{...battle.buddy,motion:buddy.motion.state},
     enemies:battle.enemies,enemy:battle.enemy,events:battle.events,dash:battle.dash,charge:battle.charge,beam:battle.beam,rescueUsed:battle.rescueUsed,
-    hitFx:fx.preview,wartView:{visible:player.toggled.visible,glow:player.chargeGlow,emissive:[...player.wartMats.keys()].map(m=>m.emissiveIntensity*Math.max(m.emissive.r,m.emissive.g,m.emissive.b))},
+    hitFx:fx.preview,wartView:{visible:player.toggled.visible,inset:player.wartInset,glow:player.chargeGlow,emissive:[...player.wartMats.keys()].map(m=>m.emissiveIntensity*Math.max(m.emissive.r,m.emissive.g,m.emissive.b))},
     cutin:cutin.snapshot(),unpoFinisher:{...unpo.report(),time:finale?.time??null},bossView:bossView.report(),music:bgm.report(),sound:se.report(),robots:robots.report(),triangles:view.renderer.info.render.triangles,
     healingView:healingView.report(),stationView:scenery.report(),foundry,district,drawCalls:view.renderer.info.render.calls,viewport:{w:game.clientWidth,h:game.clientHeight},renderSize:{w:stageEl.clientWidth,h:stageEl.clientHeight},landscapeTouch:landscapeTouch.matches,debug,input:input.read()});
   window.__rushQA={report,reset,jump,
