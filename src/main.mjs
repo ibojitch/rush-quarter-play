@@ -41,7 +41,8 @@ async function start(){
   const game=$('game'), playFrame=$('play-frame');
   const touch=matchMedia('(pointer: coarse)'),landscapeTouch=matchMedia('(orientation: landscape) and (pointer: coarse)');
   const rotateNotice=$('rotate-notice'),resumeFullscreen=$('resume-fullscreen');
-  let rotationPaused=false,enteredFullscreen=false;
+  let rotationPaused=false,pageAway=false,fullscreenPending=false;
+  let wakeLock=null,wakePending=false;
   const needsLandscape=()=>touch.matches&&!landscapeTouch.matches;
   $('title-hero').src=assetUrl('./assets/title-ibojitch.webp');
   if(q.get('drill')==='boss')show($('title-subtitle'),'練習：黒鉄重装機 モノリス');
@@ -120,7 +121,7 @@ async function start(){
     if(playing&&!needsLandscape()&&(e.code==='F2'||e.code==='KeyR')){e.preventDefault();e.code==='F2'?toggleDebug(!debug):reset();}
   });
   const clear=()=>{clearInput();acc=0;last=performance.now();};
-  document.addEventListener('visibilitychange',clear);addEventListener('blur',clear);
+  addEventListener('blur',clear);
 
   function hp(a, num, bar){
     const n=Math.max(0,a.hp);
@@ -246,7 +247,7 @@ async function start(){
     enrageBefore=s.boss?.state==='Enrage';
   }
   function frame(raw,draw=true){
-    if(!playing||needsLandscape()){clearInput();acc=0;return;}
+    if(!playing||needsLandscape()||!pageActive()){clearInput();acc=0;return;}
     const elapsed=Math.max(0,raw),delta=Math.min(elapsed,cfg.loop.maxDelta),before=stage.snapshot(),wasFinisher=Boolean(finale);
     if(wasFinisher)advanceFinisher(elapsed);
     else stage.advancePresentation(elapsed);
@@ -275,7 +276,15 @@ async function start(){
     se.update(battle.events,s.inputLocked||finale?0:battle.beam?.remaining,battle.beam?.kind);
     render(delta,draw);
   }
-  function raf(now){const dt=(now-last)/1000;last=now;if(!document.hidden)frame(dt);requestAnimationFrame(raf);}
+  function raf(now){
+    const dt=(now-last)/1000;last=now;
+    if(pageActive()){
+      // Some devices stop rAF while the screen sleeps without a visibility event.
+      if(dt>1)syncFullscreen();
+      frame(dt>1?cfg.loop.maxDelta:dt);
+    }
+    requestAnimationFrame(raf);
+  }
   function updateOrientation(){
     clear();
     // Reparent only when necessary so rotation preserves any active cut-in.
@@ -285,7 +294,7 @@ async function start(){
     rotationPaused=playing&&needsLandscape();
     rotateNotice.hidden=!rotationPaused;
     playFrame.inert=rotationPaused;
-    updateFullscreenButton();
+    syncFullscreen();
     if(rotationPaused&&!previous){
       se.update([],0);
       rotateNotice.focus({preventScroll:true});
@@ -298,22 +307,58 @@ async function start(){
   toggleDebug(q.has('debug'));splash.hidden=true;
   const startButton=$('start-game');
   startButton.disabled=false;
-  function updateFullscreenButton(){
-    if(document.fullscreenElement===document.documentElement)enteredFullscreen=true;
-    resumeFullscreen.hidden=!(playing&&landscapeTouch.matches&&enteredFullscreen&&!document.fullscreenElement);
+  function pageActive(){return !pageAway&&!document.hidden;}
+  function canFullscreen(){
+    return typeof document.documentElement.requestFullscreen==='function'&&document.fullscreenEnabled!==false;
   }
-  document.addEventListener('fullscreenchange',updateFullscreenButton);
-  resumeFullscreen.addEventListener('click',requestLandscapeFullscreen);
-  function requestLandscapeFullscreen(){
-    const element=document.documentElement;
-    if(!touch.matches||typeof element.requestFullscreen!=='function'||document.fullscreenEnabled===false)return;
-    // Call directly from the tap; orientation locking generally requires fullscreen.
+  function updateFullscreenButton(){
+    resumeFullscreen.hidden=!(playing&&pageActive()&&landscapeTouch.matches&&canFullscreen()&&!document.fullscreenElement);
+  }
+  function wantsWakeLock(){
+    return playing&&pageActive()&&landscapeTouch.matches&&document.fullscreenElement===document.documentElement;
+  }
+  async function syncWakeLock(){
+    if(!wantsWakeLock()){
+      const old=wakeLock;wakeLock=null;
+      if(old&&!old.released)try{await old.release();}catch{}
+      return;
+    }
+    if(wakePending||(wakeLock&&!wakeLock.released)||!navigator.wakeLock?.request)return;
+    wakePending=true;
     try{
-      void Promise.resolve(element.requestFullscreen()).then(()=>{
-        updateFullscreenButton();
-        if(document.fullscreenElement===element)return screen.orientation?.lock?.('landscape');
-      }).catch(()=>{}); // Denied/unsupported: the rotation notice is the fallback.
-    }catch{}
+      const lock=await navigator.wakeLock.request('screen');
+      if(!wantsWakeLock()){await lock.release();return;}
+      wakeLock=lock;
+      lock.addEventListener('release',()=>{if(wakeLock===lock)wakeLock=null;},{once:true});
+    }catch{} // Low battery, permissions, and unsupported browsers must not block play.
+    finally{wakePending=false;}
+  }
+  function syncFullscreen(){updateFullscreenButton();void syncWakeLock();}
+  function syncPage(){
+    clear();updateOrientation();
+    if(!pageActive())se.update([],0);
+  }
+  document.addEventListener('fullscreenchange',syncFullscreen);
+  document.addEventListener('visibilitychange',syncPage);
+  addEventListener('pagehide',()=>{pageAway=true;syncPage();});
+  addEventListener('pageshow',event=>{
+    // The initial pageshow can arrive after Start, especially from the embedded file.
+    if(!pageAway&&!event.persisted){syncFullscreen();return;}
+    pageAway=false;syncPage();
+  });
+  addEventListener('focus',syncFullscreen);
+  addEventListener('resize',updateFullscreenButton);
+  resumeFullscreen.addEventListener('click',requestLandscapeFullscreen);
+  async function requestLandscapeFullscreen(){
+    const element=document.documentElement;
+    if(fullscreenPending||!touch.matches||!pageActive()||!canFullscreen()||document.fullscreenElement)return;
+    fullscreenPending=true;
+    try{
+      // Stay inside the trusted tap. Returning from sleep or rotation is not a gesture.
+      await element.requestFullscreen();
+      if(document.fullscreenElement===element)await screen.orientation?.lock?.('landscape');
+    }catch{} // Denied/unsupported: keep playing sideways.
+    finally{fullscreenPending=false;syncFullscreen();}
   }
   startButton.addEventListener('click',()=>{
     if(playing)return;
@@ -321,7 +366,7 @@ async function start(){
     game.dataset.title='false';$('title-screen').hidden=true;stageEl.tabIndex=-1;
     requestLandscapeFullscreen();updateOrientation();
     if(!rotationPaused)stageEl.focus({preventScroll:true});
-    bgm.setTrack(stage.snapshot().music);render(0);
+    bgm.setTrack(stage.snapshot().music);render(0);last=performance.now();
   });
   document.documentElement.dataset.game='ready';
   if(!qa){requestAnimationFrame(raf);return;}
