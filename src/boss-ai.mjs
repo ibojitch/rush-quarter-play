@@ -6,7 +6,7 @@ const dir=yaw=>({x:Math.sin(yaw),z:Math.cos(yaw)});
 const alive=b=>b.hp>0&&b.state!=='FinisherHold'&&b.state!=='Defeat';
 
 export function clearBossAttack(b){
-  b.attackStage=null;b.attackSpec=null;b.attackYaw=null;b.missile=null;b.recovery=0;
+  b.attackStage=null;b.attackSpec=null;b.attackYaw=null;b.missile=null;b.cast=null;b.recovery=0;
 }
 export function bossState(b,state,t,duration=Infinity){
   clearBossAttack(b);enter(b,state,t,duration);b.clipProgress=0;

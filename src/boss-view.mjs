@@ -208,7 +208,7 @@ export async function addBossView(scene,cfg){
   }
   function draw(b,tween,dt,debug,stage={}){
     clock+=Math.max(0,Math.min(.10,dt||0));cameraShake*=Math.exp(-14*Math.max(0,dt||0));
-    const a=b.enemies.find(x=>x.type==='boss');
+    const a=b.enemies.find(x=>x.type==='boss'&&x.bossKind!=='dounkos');
     if(!a){if(lastEnemy)fullReset();return;}
     if(a!==lastEnemy){fullReset();lastEnemy=a;}
     phase=a.phase??1;

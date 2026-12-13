@@ -11,6 +11,7 @@ export const cues={
   finisherStart:{synth:true,level:.43,pitch:1,priority:8,gap:.10},
   finisherImpact:{synth:true,level:.58,pitch:1,priority:9,gap:.10},
   finisherExit:{synth:true,level:.38,pitch:1,priority:8,gap:.10},
+  dounkosFinisherVoice:{asset:'./assets/dounkos-finisher-voice.mp3',full:true,sampleOnly:true,level:.88,pitch:1,priority:10,gap:.18},
   chargeReady:{synth:true,level:.37,pitch:1,priority:6,gap:.11},
   superDash:{synth:true,level:.49,pitch:1,priority:6,gap:.10},
   superHit:{synth:true,level:.54,pitch:1,priority:7,gap:.085},

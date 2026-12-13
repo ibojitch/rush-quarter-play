@@ -12,3 +12,7 @@ export const finisherSettings={
   scale:1.10,shake:10,shakeSeconds:.10,dim:.66,hitstop:true,timeScale:0,duck:.66,soundLevel:1,
   sounds:{start:'finisherStart',impact:null,exit:'finisherExit'}
 };
+// Use the existing centered hold beat, not the fight's simulation clock.
+export const dounkosFinisherSettings={
+  ...finisherSettings,sounds:{...finisherSettings.sounds,hold:'dounkosFinisherVoice'}
+};

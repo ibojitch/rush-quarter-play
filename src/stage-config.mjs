@@ -2,7 +2,10 @@ import {arenaSettings} from './arena-config.mjs';
 import {bossSpec} from './boss-config.mjs?v=unpo-boss-1';
 import {healingSettings} from './healing-config.mjs?v=unpo-boss-1';
 
+import {dounkosRoom,labVats,labZones,makeDounkosSpec} from './dounkos-combat.mjs';
+
 export const campaign={
+  stage2:{title:'魔導研究所',entry:95.9,bounds:dounkosRoom,zones:labZones,introSeconds:1.35,bossMusicAt:.55},
   title:'第1ステージ：黒鉄の門',
   bounds:{minX:-12,maxX:12,minZ:-5,maxZ:86.5},
   introSeconds:3, bossMusicAt:1.70, defeatSeconds:2.30, retreatBuffer:3.25,
@@ -49,9 +52,12 @@ export function campaignSettings(spec=campaign){
   Object.assign(cfg.special.dash,{baldDefenseMultiplier:.80,regrowthSeconds:.50});
   cfg.healing=structuredClone(healingSettings);
   cfg.assets.boss='./assets/boss_robot.glb';
+  cfg.assets.dounkos='./assets/dounkos-rigged.glb';
+  cfg.bossVariants={dounkos:makeDounkosSpec(boss)};
   cfg.world.bounds={...spec.bounds};
   cfg.world.industrialEnd=spec.zones.find(z=>z.kind==='rest').enter-1.25;
   cfg.world.obstacles=[
+    ...labVats.map(([x,z])=>({x,z,w:1.76,d:1.76,h:1.8,districtProp:'lab-vat'})),
     {x:-5.8,z:13.7,districtProp:'firmware',w:2.7,d:1.8,h:1.15,kind:'fern'},
     {x:5.8,z:12.6,districtProp:'cargo',w:2.3,d:2,h:1.30,kind:'stone'},
     {x:0,z:18.6,districtProp:'barrier',w:3.2,d:1.35,h:1,kind:'stone'},

@@ -1,0 +1,7 @@
+dounkos-finisher-voice.mp3 — synthesized in Open JTalk (pyopenjtalk-plus).
+Source voice: HTS Voice “Mei”, MMDAgent Project Team,
+Copyright (c) 2009–2013 Nagoya Institute of Technology,
+Department of Computer Science. https://www.mmdagent.jp/
+CC BY 3.0: https://creativecommons.org/licenses/by/3.0/
+This line was synthesized, pitch/speed adjusted, trimmed, leveled and encoded.
+No endorsement of this game by the original team is implied.

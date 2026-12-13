@@ -1,5 +1,5 @@
 import {assetUrl} from './asset-url.mjs';
-import {cues,cueFor,makeSynthetic} from './se-cues.mjs?v=unpo-boss-1';
+import {cues,cueFor,makeSynthetic} from './se-cues.mjs?v=dounkos-s2-20261213';
 const key='rush-quarter.phase4.se.v1', cap=6, queueCap=8, queueAge=.28;
 const volume100=v=>Math.min(100,Math.max(0,Math.round(v)));
 export function attachSe({slider,value,getOutput,qa=false,muted=false}){
@@ -83,6 +83,7 @@ export function attachSe({slider,value,getOutput,qa=false,muted=false}){
   addEventListener('pagehide',stopAll);
   function play(name,remaining=0,level=1,when){
     const c=cues[name];if(muted||!c||!bus||graph.ctx.state!=='running'||document.hidden||volume===0)return;
+    if(c.sampleOnly&&!pcm.has(name))return;
     const {ctx}=graph,now=ctx.currentTime,looped=name==='beamLoop'||name==='superBeamLoop';
     if(now-(last.get(name)??-Infinity)<c.gap||[...voices].some(v=>v.name===name)){
       dropped++;return;

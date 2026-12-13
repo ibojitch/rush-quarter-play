@@ -3,20 +3,22 @@ import {attachDash} from './dash-input.mjs';
 import {addSpecialView} from './special-view.mjs';
 import {attachBgm} from './bgm.mjs?v=53fff61';
 import {makeAudioOutput} from './audio-output.mjs';
-import {attachSe} from './se.mjs?v=unpo-boss-1';
+import {attachSe} from './se.mjs?v=dounkos-s2-20261213';
 import {addUnpoFinisher,unpoTiming} from './unpo-finisher-view.mjs?v=finisher-restore-1';
-import {createCutin} from './cutin.mjs?v=boss-hold-1';
-import {finisherSettings,finisherLeadRate} from './finisher-config.mjs?v=finisher-restore-1';
-import {campaign,campaignSettings} from './stage-config.mjs?v=unpo-boss-1';
-import {createStage} from './stage.mjs?v=unpo-boss-1';
+import {createCutin} from './cutin.mjs?v=dounkos-s2-20261213';
+import {finisherSettings,dounkosFinisherSettings,finisherLeadRate} from './finisher-config.mjs?v=dounkos-s2-20261213';
+import {campaign,campaignSettings} from './stage-config.mjs?v=dounkos-s2-20261213';
+import {createStage} from './stage.mjs?v=dounkos-s2-20261213';
+import {createStageSelectGesture} from './stage-select.mjs';
 import {addFoundry,addStageScenery} from './stage-scenery.mjs?v=a17b780';
 import {addIndustrialDistrict} from './industrial-district.mjs?v=a17b780';
 import {addHealingView} from './healing-view.mjs';
-import {addBossView} from './boss-view.mjs?v=unpo-boss-1';
+import {addDounkosView,addLaboratory} from './dounkos-view.mjs';
+import {addBossView} from './boss-view.mjs?v=dounkos-s2-20261213';
 import {addRobotViews} from './robot-view.mjs?v=unpo-boss-1';
 import {attachInput} from './input.mjs';
 import {attachActions} from './action-input.mjs?v=56bd871';
-import {createBattle} from './battle.mjs?v=wart-regrowth-1';
+import {createBattle} from './battle.mjs?v=dounkos-s2-20261213';
 import {interpolate,smooth} from './simulation.mjs';
 import {createFollowCamera} from './camera.mjs';
 import {createScene} from './scene.mjs?v=wart-regrowth-1';
@@ -29,12 +31,23 @@ const bgmControls=Object.fromEntries(['audio','menu','panel','toggle','volume','
 const output=makeAudioOutput();
 const se=attachSe({slider:$('se-volume'),value:$('se-value'),getOutput:output,qa,muted:true});
 const bgm=attachBgm({...bgmControls,getOutput:output,masterEnabled:false});
-let soundOn=false;
+let soundOn=false,selectedStartStage=1;
+const stagePicker=$('test-stage-picker'),stageSelect=$('test-start-stage');
+const drillMode=['boss','dounkos'].includes(q.get('drill'))?q.get('drill'):false;
+const stageGesture=createStageSelectGesture();
+function chooseTestStage(){
+  selectedStartStage=stageSelect.value==='2'?2:1;
+  show($('title-subtitle'),selectedStartStage===2?'第2ステージ：魔導研究所':campaign.title);
+}
+stageSelect.addEventListener('change',chooseTestStage);
 $('sound-master').addEventListener('click',()=>{
   soundOn=!soundOn;
   $('sound-master').setAttribute('aria-pressed',String(soundOn));
   show($('sound-state'),soundOn?'ON':'OFF');
   bgm.setMasterEnabled(soundOn);se.setMuted(!soundOn);
+  if(!drillMode&&$('game').dataset.title==='true'&&stageGesture.record(performance.now())){
+    stageSelect.value='2';stagePicker.hidden=false;chooseTestStage();
+  }
 });
 async function start(){
   let playing=false,beamSocket;
@@ -46,18 +59,20 @@ async function start(){
   const needsLandscape=()=>touch.matches&&!landscapeTouch.matches;
   $('title-hero').src=assetUrl('./assets/title-ibojitch.webp');
   if(q.get('drill')==='boss')show($('title-subtitle'),'練習：黒鉄重装機 モノリス');
-  const stage=createStage({cfg,spec:campaign,makeBattle:c=>createBattle(c,{beamSocket:p=>beamSocket?.(p)}),drill:q.get('drill')==='boss'});
+  if(q.get('drill')==='dounkos')show($('title-subtitle'),'練習：魔導科学者 ドウンコス');
+  const stage=createStage({cfg,spec:campaign,makeBattle:c=>createBattle(c,{beamSocket:p=>beamSocket?.(p)}),drill:drillMode});
   const battle=stage.battle,cam={...cfg.camera},follow=createFollowCamera(cam),view=createScene(stageEl,{...cfg,world:{...cfg.world,bounds:{...campaign.bounds}}},qa);
   const district=addIndustrialDistrict(view.scene,campaign,cfg.world.obstacles);
   const scenery=addStageScenery(view.scene,campaign,cfg);
+  const lab=addLaboratory(view.scene);
   const healingView=addHealingView(view.scene,stageEl,cfg);
   function resize(){const w=stageEl.clientWidth,h=stageEl.clientHeight;if(w&&h){follow.resize(w,h);view.resize(w,h);}}
   resize();new ResizeObserver(resize).observe(stageEl);
   follow.update(battle.player,0,true);
-  const [player,buddy,robots,bossView,foundry]=await Promise.all([
+  const [player,buddy,robots,bossView,foundry,dounkosView]=await Promise.all([
     view.actor(assetUrl(cfg.assets.player,'wart-regrowth-1'),cfg.player.radius,0xf6b6ff,true),view.actor(assetUrl(cfg.assets.buddy,'cast-refresh-1'),cfg.buddy.radius,0xffda85),
     addRobotViews(view.scene,cfg,battle),addBossView(view.scene,cfg),
-    addFoundry(view.scene,campaign.zones.find(zone=>zone.kind==='boss'))
+    addFoundry(view.scene,campaign.zones.find(zone=>zone.kind==='boss')),addDounkosView(view.scene,cfg)
   ]);
   beamSocket=buddy.beamSocket;
   const fx=addBattleView(view.scene,cfg,player),specialView=addSpecialView(view.scene,cfg.special);
@@ -71,8 +86,9 @@ async function start(){
   let debug=false,fps=0,debugClock=0,acc=0,last=performance.now(),queued=false,introBeat=-1,enrageBefore=false,defeatBeat=0;
   const clearInput=()=>{actions.release();input.release();dashInput.reset();queued=false;};
   function playFinisher(complete=false){
-    if(finale||!cutin.play(finisherSettings))return false;
-    const boss=stage.snapshot().boss,p=battle.player,f=follow.basis.forward;
+    const boss=stage.snapshot().boss;
+    if(finale||!cutin.play(boss?.bossKind==='dounkos'?dounkosFinisherSettings:finisherSettings))return false;
+    const p=battle.player,f=follow.basis.forward;
     const target=boss?{x:boss.x,z:boss.z,y:1.75,radius:boss.radius}:{x:p.x+f.x*3.2,z:p.z+f.z*3.2,y:1.55};
     finale={target,complete,time:0};
     clearInput();acc=0;return true;
@@ -92,13 +108,17 @@ async function start(){
       if(f.complete)stage.completeFinisher();
     }
   }
-  function reset(){
-    cutin.cancel();finale=null;se.reset();stage.reset();healingView.reset();clearInput();acc=0;introBeat=-1;defeatBeat=0;enrageBefore=false;
-    player.motion.reset();buddy.motion.reset();fx.reset();robots.reset();bossView.reset();
+  const modelView=()=>stage.snapshot().boss?.bossKind==='dounkos'?dounkosView:bossView;
+  function reset(checkpoint=false){
+    cutin.cancel();finale=null;se.reset();
+    if(checkpoint)stage.restartStage();
+    else{stage.reset();if(selectedStartStage===2)stage.startFrom(2);}
+    healingView.reset();clearInput();acc=0;introBeat=-1;defeatBeat=0;enrageBefore=false;
+    player.motion.reset();buddy.motion.reset();fx.reset();robots.reset();bossView.reset();dounkosView.reset();
     bgm.setTrack(stage.snapshot().music);follow.update(battle.player,0,true);render(0);
   }
   function jump(id){
-    cutin.cancel();finale=null;clearInput();fx.reset();robots.reset();bossView.reset();
+    cutin.cancel();finale=null;clearInput();fx.reset();robots.reset();bossView.reset();dounkosView.reset();
     const cursor=id==='start'?0:(battle.events.at(-1)?.id??0);
     if(!stage.jump(id))return false;
     healingView.reset(cursor);
@@ -107,7 +127,7 @@ async function start(){
     follow.update(battle.player,0,true);bgm.setTrack(stage.snapshot().music);render(0);return true;
   }
   const zoneSelect=$('debug-zone');
-  for(const [id,label] of [['start','START'],...campaign.zones.map(z=>[z.id,z.label])])zoneSelect.add(new Option(label,id));
+  for(const [id,label] of [['start','START'],...campaign.zones.map(z=>[z.id,z.label]),...campaign.stage2.zones.map(z=>[z.id,'2 / '+z.subtitle])])zoneSelect.add(new Option(label,id));
   $('debug-jump').onclick=()=>jump(zoneSelect.value);
   for(const b of document.querySelectorAll('[data-boss-action]'))b.onclick=()=>battle.debugBoss(b.dataset.bossAction);
   $('boss-set-hp').onclick=()=>battle.debugBoss('hp',Number($('boss-hp-input').value));
@@ -115,7 +135,15 @@ async function start(){
   function toggleDebug(force){
     debug=force;$('debug').setAttribute('aria-pressed',String(debug));$('debug-panel').hidden=!debug;view.debug(debug);render(0);
   }
-  $('debug').onclick=()=>toggleDebug(!debug);$('reset').onclick=reset;$('rematch').onclick=reset;
+  $('debug').onclick=()=>toggleDebug(!debug);$('reset').onclick=()=>reset();$('rematch').onclick=()=>reset(true);
+  $('next-stage').onclick=()=>{
+    if(!stage.nextStage())return;
+    // Do not reset SE here; Stage 1's already-scheduled fanfare must finish.
+    clearInput();acc=0;introBeat=-1;defeatBeat=0;enrageBefore=false;
+    healingView.reset(battle.events.at(-1)?.id??0);fx.reset();robots.reset();bossView.reset();dounkosView.reset();
+    follow.update(battle.player,0,true);bgm.setTrack(stage.snapshot().music);render(0);
+    stageEl.focus({preventScroll:true});
+  };
   addEventListener('keydown',e=>{
     if(e.repeat||e.altKey||e.ctrlKey||e.metaKey||e.target?.closest?.('input,select,textarea'))return;
     if(playing&&!needsLandscape()&&(e.code==='F2'||e.code==='KeyR')){e.preventDefault();e.code==='F2'?toggleDebug(!debug):reset();}
@@ -131,11 +159,13 @@ async function start(){
   }
   function status(s){
     const e=battle.enemy,p=battle.player, boss=s.boss,charge=battle.charge,dash=battle.dash;
+    show($('stage-heading'),s.stageNumber===2?'第2ステージ 魔導研究所':'第1ステージ 黒鉄の門');
     hp(p,$('php'),$('phbar'));
     $('vital-foe').hidden=!e||!!boss;
     if(e&&!boss){show($('enemy-name'),e.spec.label);hp(e,$('ehp'),$('ehbar'));}
-    $('boss-vitals').hidden=!boss||s.mode==='clear'||s.mode==='intro'&&s.introTime<campaign.bossMusicAt;
+    $('boss-vitals').hidden=!boss||s.mode==='clear'||s.mode==='intro'&&s.introTime<s.bossMusicAt;
     if(boss){
+      show($('boss-name'),boss.bossKind==='dounkos'?boss.spec.label:'黒鉄重装機 モノリス');
       hp(boss,$('boss-hp'),$('boss-hp-bar'));
       const label=boss.state==='Overheat'?'OVERHEAT':boss.state==='Stagger'?'STAGGER':boss.phase===2?'PHASE 02':'PHASE 01';
       show($('boss-phase'),label);$('boss-vitals').dataset.phase=String(boss.phase);$('boss-vitals').dataset.heat=String(boss.state==='Overheat');
@@ -155,20 +185,24 @@ async function start(){
     show($('wart-status'),charge.ready?'★ 離すとスーパー！':charge.active?'チャージ '+charge.seconds.toFixed(1)+'秒':dash.warts?'● イボあり':dash.active?(dash.kind==='super'?'スーパーハゲダッシュ':'ハゲダッシュ中'):'イボ再生 '+dash.regrowth.toFixed(1)+'秒');
     $('wart-status').dataset.bald=String(!dash.warts);
     const banner=$('stage-banner');
-    banner.hidden=!(s.mode==='intro'||boss?.state==='Enrage');
+    banner.hidden=!(s.mode==='intro'||boss?.state==='Enrage'||s.phaseBanner);
+    banner.classList.toggle('live-phase',s.phaseBanner);
     if(!banner.hidden){
-      const warning=s.mode==='intro'&&s.introTime<1.12;
-      show($('banner-title'),warning?'WARNING':s.mode==='intro'?'黒鉄重装機 モノリス':'PHASE 02');
-      show($('banner-sub'),warning?'大型ユニット接近':s.mode==='intro'?'KUROGANE MONOLITH':'出力上昇');
+      const mage=boss?.bossKind==='dounkos',warning=s.mode==='intro'&&s.introTime<(mage?.46:1.12);
+      show($('banner-title'),warning?'WARNING':s.mode==='intro'?(mage?'魔導科学者 ドウンコス':'黒鉄重装機 モノリス'):'PHASE 02');
+      show($('banner-sub'),warning?(mage?'魔導反応を検知':'大型ユニット接近'):s.mode==='intro'?(mage?'DOUNKOS':'KUROGANE MONOLITH'):(mage?'二重詠唱':'出力上昇'));
       banner.dataset.warning=String(warning);
     }
     $('result').hidden=s.mode!=='clear'&&s.mode!=='gameover';
-    if(!$('result').hidden)show($('result-text'),s.mode==='clear'?'STAGE CLEAR':'GAME OVER');
+    $('next-stage').hidden=!(s.mode==='clear'&&s.hasNextStage);
+    if(!$('result').hidden)show($('result-text'),s.mode==='clear'?(s.stageNumber===2&&!q.get('drill')?'ALL STAGES CLEAR':'STAGE CLEAR'):'GAME OVER');
     let msg='',kind='';
     if(s.mode==='travel'&&s.zoneId==='rest'){msg='ボジステーション・補給完了';kind='just';}
+    else if(s.mode==='travel'&&s.stageNumber===2&&!s.zone){msg='魔導研究所へ侵入';kind='just';}
     else if(s.mode==='travel'&&s.cleared>0){msg='区画突破！ 画面奥へ';kind='just';}
     else if(boss?.state==='Overheat'){msg='OVERHEAT！ いまが攻撃のチャンス';kind='warning';}
     else if(boss?.state==='UnpoMissile'&&boss.attackStage==='active'){msg='ウンポミサイル接近！ 円の外へ';kind='warning';}
+    else if(boss?.attackStage==='windup'&&boss.bossKind==='dounkos'){msg=boss.cast?.next===1?'第2波！ 光る帯の外へ':'魔法予告！ 光る帯の外へ';kind='warning';}
     else if(boss?.attackStage==='windup'){msg=({Punch:'巨腕パンチ',SpinAttack:'回転攻撃',GroundSlam:'地面叩きつけ',Charge:'突進攻撃',UnpoMissile:'ウンポミサイル！ 円の外へ'})[boss.state]??'！攻撃予兆';kind='warning';}
     else if(battle.beam){msg=battle.beam.source==='rescue'?'キレジッチの救援！':battle.beam.kind==='super'?'スーパーキレビーム！':'キレビーム！';kind=battle.beam.kind==='super'?'super-beam':'beam';}
     else{
@@ -184,7 +218,7 @@ async function start(){
     show($('battle-notice'),msg);$('battle-notice').dataset.kind=kind;
   }
   function debugInfo(s){
-    const b=s.boss,e=battle.enemy,p=battle.player,d=battle.dash,c=battle.charge,sound=bgm.report(),art=bossView.report();
+    const b=s.boss,e=battle.enemy,p=battle.player,d=battle.dash,c=battle.charge,sound=bgm.report(),art=modelView().report();
     show($('debug-summary'),[
       'FPS '+fps.toFixed(0)+' ｜ 三角形 '+view.renderer.info.render.triangles+' / Calls '+view.renderer.info.render.calls,
       s.zoneId+' / '+s.mode+' ｜ 残数 '+s.remaining+' ｜ XZ '+p.x.toFixed(2)+','+p.z.toFixed(2),
@@ -194,6 +228,10 @@ async function start(){
       b?'動作 '+art.clip+' / '+(b.attackStage??'–')+' ｜ Phase '+b.phase:'–',
       'Beam '+(battle.beam?.kind??'–')+' ｜ BGM '+sound.track+' → '+sound.desired+(sound.paused?' STOP':' PLAY')
     ].join('\n'));
+    for(const o of document.querySelectorAll('[data-boss-action]')){
+      const n=o.dataset.bossAction,mage=b?.bossKind==='dounkos';
+      o.hidden=mage?!['Cast','Enrage'].includes(n):n==='Cast';
+    }
     for(const o of document.querySelectorAll('[data-boss-action],#boss-set-hp'))o.disabled=!b||['clear','defeat','finisher'].includes(s.mode)||(o.dataset.bossAction==='UnpoMissile'&&(b.phase!==2||b.state==='Enrage'));
   }
   function render(dt,draw=true){
@@ -219,20 +257,20 @@ async function start(){
     const mix=bpos?(s.mode==='intro'?.52:Math.max(.24,Math.min(.49,dist*.049))):0;
     const focus=bpos?{x:p.x+Math.max(-4.3,Math.min(4.3,(bpos.x-p.x)*mix)),z:p.z+Math.max(-5.0,Math.min(5.0,(bpos.z-p.z)*mix))}:p;
     follow.update(shot?{x:shot.focus.x-follow.basis.forward.x*cam.lead,z:shot.focus.z-follow.basis.forward.z*cam.lead}:focus,dt,Boolean(shot));
-    scenery.render(s);robots.render(battle,t,dt,debug);bossView.render(battle,t,dt,debug,s);
+    scenery.render(s);lab.render(s);robots.render(battle,t,dt,debug);bossView.render(battle,t,dt,debug,s);dounkosView.render(battle,t,dt,s);
     if(draw){
       const n=bossView.report().cameraShake??0;
       if(n&&!matchMedia('(prefers-reduced-motion: reduce)').matches)follow.camera.position.x+=.075*n*Math.sin(performance.now()*.049);
       healingView.render({items:s.items,events:battle.events,player:p,camera:follow.camera,dt:motionDt});
       fx.render(battle,t,debug);specialView.render(battle,debug);
-      unpo.draw(attackTime,shot,emitter,shot&&bpos?bossView.chest():null);
+      unpo.draw(attackTime,shot,emitter,shot&&bpos?modelView().chest():null);
       view.renderer.render(view.scene,follow.camera);status(s);
       if(debug&&debugClock<=0){debugInfo(s);debugClock=cfg.debug.refreshSeconds;}
     }
   }
   function sounds(s){
     if(s.mode==='intro'){
-      const beat=s.introTime<1.12?0:s.introTime<1.7?1:2;
+      const beat=s.introTime<(s.stageNumber===2?.46:1.12)?0:s.introTime<s.bossMusicAt?1:2;
       if(beat!==introBeat){introBeat=beat;if(beat<2)se.effect(beat===0?'bossAlert':'bossBoot');}
     }else introBeat=-1;
     if(s.mode==='defeat'){
@@ -362,6 +400,7 @@ async function start(){
   }
   startButton.addEventListener('click',()=>{
     if(playing)return;
+    if(selectedStartStage===2&&stage.startFrom(2))follow.update(battle.player,0,true);
     playing=true;clearInput();acc=0;last=performance.now();
     game.dataset.title='false';$('title-screen').hidden=true;stageEl.tabIndex=-1;
     requestLandscapeFullscreen();updateOrientation();
@@ -373,7 +412,7 @@ async function start(){
   const report=()=>({playing,rotationPaused,soundOn,stage:stage.snapshot(),time:battle.time,player:{...battle.player,motion:player.motion.state,visibleYaw:player.group.rotation.y,spinExtension:player.motion.spinExtension},buddy:{...battle.buddy,motion:buddy.motion.state},
     enemies:battle.enemies,enemy:battle.enemy,events:battle.events,dash:battle.dash,charge:battle.charge,beam:battle.beam,rescueUsed:battle.rescueUsed,
     hitFx:fx.preview,wartView:{visible:player.toggled.visible,inset:player.wartInset,glow:player.chargeGlow,emissive:[...player.wartMats.keys()].map(m=>m.emissiveIntensity*Math.max(m.emissive.r,m.emissive.g,m.emissive.b))},
-    cutin:cutin.snapshot(),unpoFinisher:{...unpo.report(),time:finale?.time??null},bossView:bossView.report(),music:bgm.report(),sound:se.report(),robots:robots.report(),triangles:view.renderer.info.render.triangles,
+    cutin:cutin.snapshot(),unpoFinisher:{...unpo.report(),time:finale?.time??null},bossView:modelView().report(),music:bgm.report(),sound:se.report(),robots:robots.report(),triangles:view.renderer.info.render.triangles,
     healingView:healingView.report(),stationView:scenery.report(),foundry,district,drawCalls:view.renderer.info.render.calls,viewport:{w:game.clientWidth,h:game.clientHeight},renderSize:{w:stageEl.clientWidth,h:stageEl.clientHeight},landscapeTouch:landscapeTouch.matches,debug,input:input.read()});
   window.__rushQA={report,reset,jump,
     advance(seconds,rate=60){if(!Number.isFinite(seconds)||seconds<0||seconds>15||![30,60,120].includes(rate))throw Error('bad QA step');

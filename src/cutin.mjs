@@ -107,7 +107,7 @@ export function createCutin({parent=document.querySelector('#game'),onCue=()=>{}
     }
     const slow=clamp(positive(o.timeScale,0));
     current={o,t,time:0,gameRate:o.hitstop===false?(options.timeScale==null?1:slow):slow,
-      done:onComplete??o.onComplete,playedImpact:false,playedExit:false};
+      done:onComplete??o.onComplete,playedImpact:false,playedHold:false,playedExit:false};
     lastPhase='opening';overlay.hidden=false;render(current);
     onDuck(clamp(positive(o.duck,.68)));
     if(o.sounds.start)onCue(o.sounds.start);
@@ -123,6 +123,10 @@ export function createCutin({parent=document.querySelector('#game'),onCue=()=>{}
       c.time=c.o.centerHold>0&&c.time<c.t.settle&&next>=c.t.settle?c.t.settle:next;
       if(!c.playedImpact&&c.time+1e-8>=c.t.impact){
         c.playedImpact=true;if(c.o.sounds.impact)onCue(c.o.sounds.impact);
+      }
+      if(current!==c)return;
+      if(!c.playedHold&&c.time+1e-8>=c.t.settle){
+        c.playedHold=true;if(c.o.sounds.hold)onCue(c.o.sounds.hold);
       }
       if(current!==c)return;
       if(!c.playedExit&&c.time+1e-8>=c.t.exit){

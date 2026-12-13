@@ -433,3 +433,26 @@ button{font:inherit;cursor:pointer;color:var(--cream);border:1px solid var(--out
 #rotate-notice .rotate-icon {display:block;color:var(--mint);font:500 3rem/1 system-ui;}
 #rotate-notice h2 {font-size:clamp(1.4rem,6.2vw,2rem);margin:.5em 0 .35em;}
 #rotate-notice p {font-size:.9rem;color:var(--muted);margin:0;}
+
+/* In-fight phase notification stays out of the action and never takes input. */
+#game #play-frame #stage-banner.live-phase {
+  inset:auto 0 16%; width:max-content; max-width:42%; margin-inline:auto; padding:5px 15px;
+  color:#f4d3ff; border:1px solid #c68de8a0; border-radius:10px; background:#2e1749eb;
+}
+#stage-banner.live-phase span {font-size:clamp(1rem,2.8vw,1.6rem);}
+#stage-banner.live-phase small {margin-top:2px;font-size:.77rem;}
+#next-stage:not([hidden]){display:block;margin:0 auto .55em;}
+@media (pointer:coarse) {
+  #game #play-frame #stage-banner.live-phase {bottom:5%;}
+}
+
+#test-stage-picker{
+  display:flex;gap:.45rem;align-items:center;justify-content:center;flex-wrap:wrap;
+  margin:8px auto 0;font-size:clamp(12px,1.8vw,15px);color:#f2eaff;
+}
+#test-start-stage{
+  border:1px solid #dac2f4a0;border-radius:8px;padding:5px 7px;
+  font:inherit;color:#f5e9ff;background:#34254d;min-height:35px;
+}
+#test-start-stage:focus-visible{outline:2px solid #fff;outline-offset:2px;}
+.title-launch:has(#test-stage-picker:not([hidden])) .title-controls{margin-top:6px;}

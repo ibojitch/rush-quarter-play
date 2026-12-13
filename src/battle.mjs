@@ -6,7 +6,8 @@ import {distance,facing,inSector,makeVitals,damage,createGuardControl} from './c
 import {makeCrates,startBeam,mouth,applyBeam,chipCrate,beamReach} from './special.mjs';
 import {pushBack,recoilStep} from './knockback.mjs';
 import {enter,reach,robotTick} from './robot-ai.mjs?v=56bd871';
-import {prepBoss,bossTick,bossState,bossAttack,bossEnrage,advanceEnrage,bossOverheat,bossStagger,canBossBeInterruptHit} from './boss-ai.mjs?v=unpo-boss-1';
+import {prepBoss,bossTick,bossState,bossAttack,bossEnrage,advanceEnrage,bossOverheat,bossStagger,canBossBeInterruptHit} from './boss-ai.mjs?v=dounkos-s2-20261213';
+import {beginDounkosCast,dounkosPhaseTwo,intersectLane,tickDounkos} from './dounkos-combat.mjs';
 const EPS=1e-7;
 const forward=yaw=>({x:Math.sin(yaw),z:Math.cos(yaw)});
 const free=s=>s==='Idle'||s==='Walk';
@@ -39,7 +40,7 @@ export function createBattle(cfg,{beamSocket=()=>undefined}={}){
   const isBoss=a=>a?.type==='boss';
   const findBoss=()=>enemies.find(isBoss);
   function makeEnemy(s){
-    const c=cfg.robotTypes[s.type];
+    const c=s.bossKind?cfg.bossVariants?.[s.bossKind]:cfg.robotTypes[s.type];
     if(!c)throw new Error('Unknown enemy type: '+s.type);
     const a=Object.assign(actor(s,c,'Idle',makeVitals(c)),{spec:c,readyAt:0,guardAt:0,blockedFor:0,avoidSide:s.order%2?1:-1,avoidUntil:0,routeAt:0});
     if(Number.isFinite(s.startHP))a.hp=Math.max(1,Math.min(a.maxHP,s.startHP));
@@ -121,6 +122,8 @@ export function createBattle(cfg,{beamSocket=()=>undefined}={}){
   }
   function startEnrage(b,forced=false){
     if(!b||b.hp<=0||b.phase!==1||(!forced&&b.hp>b.maxHP*b.spec.enrageThreshold))return false;
+    // The laboratory boss changes phase in live gameplay, not in Enrage state.
+    if(b.bossKind==='dounkos'){const changed=dounkosPhaseTwo(b,t,add);return forced&&changed;}
     cancelCharge();
     for(const a of actors){a.px=a.x;a.pz=a.z;a.prevYaw=a.yaw;a.speed=0;}
     return bossEnrage(b,t,add);
@@ -133,6 +136,7 @@ export function createBattle(cfg,{beamSocket=()=>undefined}={}){
     }
     if(b.hp<=0||b.state==='Enrage')return false;
     if(action==='Enrage')return startEnrage(b,true);
+    if(b.bossKind==='dounkos'&&action==='Cast')return beginDounkosCast(b,t,player,add);
     if(action==='Overheat'){bossOverheat(b,t,add);return true;}
     if(action==='Stagger'){bossStagger(b,t,add);return true;}
     return bossAttack(b,action,t,player,add);
@@ -255,16 +259,16 @@ export function createBattle(cfg,{beamSocket=()=>undefined}={}){
       const amount=chipCrate(box,attack,t,breakBox);lastDamage={who:box.id,kind:'box',amount};add('box-hit',box,{amount,variant:'spin'});
     }
   }
-  function enemyStrike(enemy,attack=null,{fromContact=false,landing=null}={}){
+  function enemyStrike(enemy,attack=null,{fromContact=false,landing=null,lane=null}={}){
     const ec=enemy.spec;
-    const hit=landing?distance(landing,player)<=attack.range:attack?
+    const hit=lane?intersectLane(lane,player,player.radius):landing?distance(landing,player)<=attack.range:attack?
       (fromContact||inSector(enemy,enemy.attackYaw,player,attack.range,attack.angle))&&!col.barriers(enemy,player,.001).length:
       strikeValid(enemy,player,ec,enemy.lockedYaw,reach(enemy,player));
     add('swing',enemy,{hit,who:'enemy'});
     if(!hit){lastDamage={who:'player',kind:'miss',amount:0};return;}
     const covering=player.state==='Guard'&&inSector(player,player.lockedYaw,enemy,Infinity,pc.guardAngle);
     const r=damage(player,attack?{attack:attack.damage}:enemy,t,{guard:covering,perfect:covering&&guard.valid(t),invulnerableSeconds:pc.invulnerable});
-    lastDamage={who:'player',...r};add(r.kind,player,{target:'player',amount:r.amount,source:enemy.id,impactKind:landing?'missile':enemy.state==='Punch'||!attack?'punch':null,height:.71});
+    lastDamage={who:'player',...r};add(r.kind,player,{target:'player',amount:r.amount,source:enemy.id,impactKind:lane?'beam':landing?'missile':enemy.state==='Punch'||!attack?'punch':null,height:.71});
     if(r.kind==='just'){
       guard.consume();knock(enemy,player,'just');if(isBoss(enemy))bossStagger(enemy,t,add);else enter(enemy,'Stagger',t,ec.staggerSeconds);
     }else if((r.amount||r.kind==='guard')&&!finish(player)){
@@ -403,7 +407,11 @@ export function createBattle(cfg,{beamSocket=()=>undefined}={}){
       if(outcome||finisherTarget||startEnrage(boss))return;
       if(cfg.scenario!=='beam'){
         const ctx={t,p:player,col,move,steer,emit:add,strike:enemyStrike,all,cfg};
-        for(const e of enemies){if(isBoss(e))bossTick(e,ctx,dt);else robotTick(e,ctx,dt);if(outcome||finisherTarget)return;}
+        for(const e of enemies){
+          if(e.bossKind==='dounkos'){if(e.hp>0)tickDounkos(e,ctx,dt,bossState);}
+          else if(isBoss(e))bossTick(e,ctx,dt);else robotTick(e,ctx,dt);
+          if(outcome||finisherTarget)return;
+        }
       }
       tryRescue();
       beamTick(dt);if(!outcome&&!finisherTarget&&startEnrage(boss))return;

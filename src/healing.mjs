@@ -47,5 +47,5 @@ export function createHealing(settings,{random=Math.random}={}){
     }
   }
   return {ingest,collect,items:()=>Array.from(items.values()),
-    reset(){lastEvent=0;items.clear();seen.clear();}};
+    reset(cursor=0){lastEvent=cursor;items.clear();seen.clear();}};
 }
