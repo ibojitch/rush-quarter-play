@@ -1,4 +1,5 @@
 import {distance, facing, inSector} from './combat-rules.mjs';
+import {skyStart,skyStep} from './sky-missile.mjs';
 import {enter} from './robot-ai.mjs';
 const EPS=1e-7;
 const cap=x=>Math.max(0,Math.min(1,x));
@@ -6,7 +7,7 @@ const dir=yaw=>({x:Math.sin(yaw),z:Math.cos(yaw)});
 const alive=b=>b.hp>0&&b.state!=='FinisherHold'&&b.state!=='Defeat';
 
 export function clearBossAttack(b){
-  b.attackStage=null;b.attackSpec=null;b.attackYaw=null;b.missile=null;b.cast=null;b.recovery=0;
+  b.attackStage=null;b.attackSpec=null;b.attackYaw=null;b.missile=null;b.skyMissile=null;b.cast=null;b.recovery=0;
 }
 export function bossState(b,state,t,duration=Infinity){
   clearBossAttack(b);enter(b,state,t,duration);b.clipProgress=0;
@@ -14,7 +15,7 @@ export function bossState(b,state,t,duration=Infinity){
 }
 export function prepBoss(b){
   Object.assign(b,{phase:1,attackCount:0,attacksSinceHeat:0,attackStage:null,attackSpec:null,
-    clipProgress:0,recovery:0,attackYaw:null,readyAt:0,guardAt:1.6,missileAt:0,missile:null,lastAttack:null});
+    clipProgress:0,recovery:0,attackYaw:null,readyAt:0,guardAt:1.6,missileAt:0,missile:null,skyMissileAt:0,skyMissile:null,lastAttack:null});
 }
 export function bossAttack(b,name,t,p,emit){
   const pattern=b.spec.attackPatterns[name];
@@ -29,6 +30,8 @@ export function bossAttack(b,name,t,p,emit){
   if(a.shape==='landing'){
     b.missile={x:p.x,z:p.z,fromX:b.x,fromZ:b.z,progress:0};
     b.missileAt=t+a.cooldown;
+  }else if(a.shape==='sky'){
+    b.skyMissile=skyStart(b,p);b.skyMissileAt=t+a.cooldown;
   }
   emit('boss-attack',b,{attack:name,shape:a.shape,radius:a.range,angle:a.angle});
   return true;
@@ -69,11 +72,13 @@ function activeWindow(b,ctx,dt){
     if(a.shape==='charge'){
       steerCharge(b,ctx,dt);
     }
+    if(a.shape==='sky'){b.skyMissile.x=p.x;b.skyMissile.z=p.z;}
     if(t+EPS<b.end)return;
     enter(b,name,t,a.active);
     b.attackStage='active';b.clipProgress=a.clip[0]/a.clip[2];
     b.attackCount++;b.attacksSinceHeat++;
-    if(a.shape==='landing'){
+    if(a.shape==='landing'||a.shape==='sky'){
+      if(a.shape==='sky')b.skyMissile=skyStart(b,p);
       emit('boss-launch',b,{attack:name});return;
     }
     emit('boss-impact',b,{attack:name,shape:a.shape,radius:a.range,angle:a.angle});
@@ -82,6 +87,16 @@ function activeWindow(b,ctx,dt){
     }
   }
   if(b.attackStage==='active'){
+    if(a.shape==='sky'){
+      const missile=b.skyMissile;
+      if(skyStep(missile,p,Math.min(age,a.active)))emit('boss-sky-lock',b,{x:missile.x,z:missile.z});
+      if(t+EPS<b.end)return;
+      if(!b.swingResolved){
+        b.swingResolved=true;
+        emit('boss-impact',b,{attack:name,shape:a.shape,radius:a.range,landing:{x:missile.x,z:missile.z}});
+        strike(b,a,{landing:missile});if(!b.attackStage)return;
+      }
+    }
     if(a.shape==='landing'){
       b.missile.progress=cap(age/a.active);
       if(t+EPS<b.end)return;
@@ -123,6 +138,9 @@ function activeWindow(b,ctx,dt){
 function choose(b,ctx,gap){
   const {t,p,col,emit}=ctx, s=b.spec,a=s.attackPatterns;
   const yaw=facing(b,p), front=inSector(b,b.yaw,p,Infinity,s.guardAngle);
+  const sky=a.SkyMissile;
+  if(sky&&b.lastAttack!=='SkyMissile'&&t>=b.skyMissileAt&&gap>=sky.minRange&&gap<=sky.castRange)
+    return bossAttack(b,'SkyMissile',t,p,emit);
   const clear=!col.barriers(b,p,.02).length;
   if(!clear)return false;
   const missile=a.UnpoMissile;

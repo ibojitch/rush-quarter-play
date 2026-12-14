@@ -3,22 +3,22 @@ import {attachDash} from './dash-input.mjs';
 import {addSpecialView} from './special-view.mjs';
 import {attachBgm} from './bgm.mjs?v=53fff61';
 import {makeAudioOutput} from './audio-output.mjs';
-import {attachSe} from './se.mjs?v=dounkos-s2-20261213';
+import {attachSe} from './se.mjs?v=boss-flight-20261215';
 import {addUnpoFinisher,unpoTiming} from './unpo-finisher-view.mjs?v=finisher-restore-1';
 import {createCutin} from './cutin.mjs?v=dounkos-s2-20261213';
 import {finisherSettings,dounkosFinisherSettings,finisherLeadRate} from './finisher-config.mjs?v=dounkos-s2-20261213';
-import {campaign,campaignSettings} from './stage-config.mjs?v=dounkos-s2-20261213';
+import {campaign,campaignSettings} from './stage-config.mjs?v=boss-flight-20261215';
 import {createStage} from './stage.mjs?v=dounkos-s2-20261213';
 import {createStageSelectGesture} from './stage-select.mjs';
 import {addFoundry,addStageScenery} from './stage-scenery.mjs?v=a17b780';
 import {addIndustrialDistrict} from './industrial-district.mjs?v=a17b780';
 import {addHealingView} from './healing-view.mjs';
-import {addDounkosView,addLaboratory} from './dounkos-view.mjs';
-import {addBossView} from './boss-view.mjs?v=dounkos-s2-20261213';
+import {addDounkosView,addLaboratory} from './dounkos-view.mjs?v=boss-flight-20261215';
+import {addBossView} from './boss-view.mjs?v=boss-flight-20261215';
 import {addRobotViews} from './robot-view.mjs?v=unpo-boss-1';
 import {attachInput} from './input.mjs';
 import {attachActions} from './action-input.mjs?v=56bd871';
-import {createBattle} from './battle.mjs?v=dounkos-s2-20261213';
+import {createBattle} from './battle.mjs?v=boss-flight-20261215';
 import {interpolate,smooth} from './simulation.mjs';
 import {createFollowCamera} from './camera.mjs';
 import {createScene} from './scene.mjs?v=wart-regrowth-1';
@@ -50,7 +50,7 @@ $('sound-master').addEventListener('click',()=>{
   }
 });
 async function start(){
-  let playing=false,beamSocket;
+  let playing=false,beamSocket,sampleStaff;
   const game=$('game'), playFrame=$('play-frame');
   const touch=matchMedia('(pointer: coarse)'),landscapeTouch=matchMedia('(orientation: landscape) and (pointer: coarse)');
   const rotateNotice=$('rotate-notice'),resumeFullscreen=$('resume-fullscreen');
@@ -60,7 +60,7 @@ async function start(){
   $('title-hero').src=assetUrl('./assets/title-ibojitch.webp');
   if(q.get('drill')==='boss')show($('title-subtitle'),'練習：黒鉄重装機 モノリス');
   if(q.get('drill')==='dounkos')show($('title-subtitle'),'練習：魔導科学者 ドウンコス');
-  const stage=createStage({cfg,spec:campaign,makeBattle:c=>createBattle(c,{beamSocket:p=>beamSocket?.(p)}),drill:drillMode});
+  const stage=createStage({cfg,spec:campaign,makeBattle:c=>createBattle(c,{beamSocket:p=>beamSocket?.(p),sampleStaff:(...args)=>sampleStaff?.(...args)}),drill:drillMode});
   const battle=stage.battle,cam={...cfg.camera},follow=createFollowCamera(cam),view=createScene(stageEl,{...cfg,world:{...cfg.world,bounds:{...campaign.bounds}}},qa);
   const district=addIndustrialDistrict(view.scene,campaign,cfg.world.obstacles);
   const scenery=addStageScenery(view.scene,campaign,cfg);
@@ -74,7 +74,7 @@ async function start(){
     addRobotViews(view.scene,cfg,battle),addBossView(view.scene,cfg),
     addFoundry(view.scene,campaign.zones.find(zone=>zone.kind==='boss')),addDounkosView(view.scene,cfg)
   ]);
-  beamSocket=buddy.beamSocket;
+  beamSocket=buddy.beamSocket;sampleStaff=dounkosView.sampleStaff;
   const fx=addBattleView(view.scene,cfg,player),specialView=addSpecialView(view.scene,cfg.special);
   const cutin=createCutin({parent:$('game'),onCue:name=>se.effect(name,finisherSettings.soundLevel),onDuck:n=>bgm.setDuck(n)});
   const unpo=addUnpoFinisher(view.scene);
@@ -202,7 +202,10 @@ async function start(){
     else if(s.mode==='travel'&&s.cleared>0){msg='区画突破！ 画面奥へ';kind='just';}
     else if(boss?.state==='Overheat'){msg='OVERHEAT！ いまが攻撃のチャンス';kind='warning';}
     else if(boss?.state==='UnpoMissile'&&boss.attackStage==='active'){msg='ウンポミサイル接近！ 円の外へ';kind='warning';}
-    else if(boss?.attackStage==='windup'&&boss.bossKind==='dounkos'){msg=boss.cast?.next===1?'第2波！ 光る帯の外へ':'魔法予告！ 光る帯の外へ';kind='warning';}
+    else if(boss?.state==='SkyMissile'&&['windup','active'].includes(boss.attackStage)){
+      msg=boss.skyMissile?.locked?'着弾地点確定！ 赤い円の外へ':'上空から追尾中！';kind='warning';
+    }
+    else if(boss?.attackStage==='windup'&&boss.bossKind==='dounkos'){msg=boss.cast?.next===1?'第2波！ 弾道の外へ':'魔法予告！ 弾道の外へ';kind='warning';}
     else if(boss?.attackStage==='windup'){msg=({Punch:'巨腕パンチ',SpinAttack:'回転攻撃',GroundSlam:'地面叩きつけ',Charge:'突進攻撃',UnpoMissile:'ウンポミサイル！ 円の外へ'})[boss.state]??'！攻撃予兆';kind='warning';}
     else if(battle.beam){msg=battle.beam.source==='rescue'?'キレジッチの救援！':battle.beam.kind==='super'?'スーパーキレビーム！':'キレビーム！';kind=battle.beam.kind==='super'?'super-beam':'beam';}
     else{

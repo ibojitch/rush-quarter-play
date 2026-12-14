@@ -2,7 +2,8 @@ import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {assetUrl} from './asset-url.mjs';
 import {interpolate} from './simulation.mjs';
-import {castTiming,dounkosRoom,labVats} from './dounkos-combat.mjs';
+import {castTiming,dounkosRoom,labVats} from './dounkos-combat.mjs?v=boss-flight-20261215';
+import {unpoFlight,unpoObstacle} from './dounkos-projectile.mjs';
 const cap=x=>Math.max(0,Math.min(1,x));
 const basic=(color,opacity=1)=>new T.MeshBasicMaterial({color,transparent:opacity<1,opacity,depthWrite:opacity===1,toneMapped:false,side:T.DoubleSide});
 function floor(group,w,d,x,z,color,y=.012){
@@ -72,11 +73,41 @@ export async function addDounkosView(scene,cfg){
   for(const [n,c] of clips){const a=mixer.clipAction(c);a.setLoop(T.LoopOnce,1);a.clampWhenFinished=true;actions.set(n,a);}
   model.scale.setScalar(.94);
   const skinned=[];model.traverse(o=>{if(o.isSkinnedMesh){o.frustumCulled=false;skinned.push(o);}});
-  const warning=strip(scene),impact=strip(scene);
+  const warning=strip(scene);
+  const shots=new T.Group();shots.name='DounkosUnpoShots';scene.add(shots);
+  const brown=new T.MeshStandardMaterial({color:0xd28342,roughness:.66,emissive:0x6b3110,emissiveIntensity:.35});
+  const gold=basic(0xffb05e,.8),dust=basic(0xe9964b,.8);
+  const bit=new T.IcosahedronGeometry(1,0);
+  const flightMeshes=Array.from({length:3},()=>{
+    const flight=new T.Group(),spin=new T.Group();
+    for(const [y,r] of [[-.23,.30],[0,.235],[.19,.15],[.31,.07]]){
+      const m=new T.Mesh(bit,brown);m.scale.set(r,r*.64,r);m.position.y=y;spin.add(m);
+    }
+    const trail=new T.Mesh(bit,gold);trail.scale.set(.11,.11,.55);trail.position.z=-.56;
+    flight.add(spin,trail);shots.add(flight);return {flight,spin};
+  });
+  // Share the existing comic spiral, with a procedural silhouette as fallback.
+  new GLTFLoader().loadAsync(assetUrl('./assets/unpo-finisher.glb')).then(({scene:asset})=>{
+    const inner=new T.Group();asset.rotation.x=-Math.PI/2;inner.add(asset);
+    const box=new T.Box3().setFromObject(inner),size=box.getSize(new T.Vector3());
+    const k=.74/Math.max(size.x,size.y,size.z);
+    if(!Number.isFinite(k)||k<=0)return;
+    inner.scale.setScalar(k);inner.position.copy(box.getCenter(new T.Vector3())).multiplyScalar(-k);
+    for(const {spin} of flightMeshes){spin.clear();spin.add(inner.clone(true));}
+  }).catch(()=>{});
+  const fragments=Array.from({length:3},()=>{
+    const g=new T.Group(),flash=new T.Mesh(bit,basic(0xffe3a3,.9));
+    const ring=new T.Mesh(new T.RingGeometry(.82,1,24),basic(0xffb45f,.9));
+    ring.rotation.x=-Math.PI/2;g.add(flash,ring);
+    const debris=Array.from({length:11},(_,i)=>{
+      const m=new T.Mesh(bit,i%3===0?gold:dust);g.add(m);return m;
+    });
+    shots.add(g);return {g,flash,ring,debris};
+  });
   const sparks=new T.Mesh(new T.IcosahedronGeometry(1,1),basic(0xfed6ff,.9));scene.add(sparks);
   const blast=new T.Mesh(new T.RingGeometry(.83,1,40),basic(0xffa86d,.90));blast.rotation.x=-Math.PI/2;scene.add(blast);
   const shadow=new T.Mesh(new T.CircleGeometry(1,30),basic(0x160f27,.46));shadow.rotation.x=-Math.PI/2;scene.add(shadow);
-  let actor=null,clip=null,time=0,walk=0,cursor=0,lastImpact=null,shownLane=null,defeatBursts=0;
+  let actor=null,clip=null,time=0,walk=0,cursor=0,bursts=[],shownLane=null,defeatBursts=0;
   const P=new T.Vector3();
   function setPose(n,seconds){
     if(clip!==n){
@@ -86,8 +117,8 @@ export async function addDounkosView(scene,cfg){
     const a=actions.get(n);time=seconds;a.time=Math.min(a.getClip().duration,Math.max(0,seconds));mixer.update(0);
   }
   function reset(){
-    root.visible=warning.g.visible=impact.g.visible=blast.visible=sparks.visible=shadow.visible=false;
-    actor=clip=lastImpact=shownLane=null;time=walk=cursor=defeatBursts=0;mixer.stopAllAction();
+    root.visible=warning.g.visible=shots.visible=blast.visible=sparks.visible=shadow.visible=false;
+    actor=clip=shownLane=null;bursts=[];time=walk=cursor=defeatBursts=0;mixer.stopAllAction();
   }
   function render(b,blend,dt,s){
     const a=s.boss?.bossKind==='dounkos'?s.boss:null;
@@ -107,27 +138,42 @@ export async function addDounkosView(scene,cfg){
     for(const e of b.events){
       if(e.id<=cursor)continue;
       cursor=e.id;
-      if(e.type==='boss-impact'&&e.actorId===a.id&&e.attack==='Cast')lastImpact=e;
+      if(e.type==='dounkos-burst'&&e.actorId===a.id)bursts.push(e);
     }
+    const fighting=s.mode==='fight';
+    shots.visible=fighting;
     shownLane=a.cast?.lanes[a.cast.next]??null;
-    warning.g.visible=impact.g.visible=sparks.visible=blast.visible=false;
-    if(shownLane&&s.mode==='fight'){
-      const q=cap(1-(shownLane.at-b.time)/.60);
-      alignStrip(warning,shownLane);
+    warning.g.visible=sparks.visible=blast.visible=false;
+    if(shownLane&&fighting){
+      const q=cap(1-(shownLane.at-b.time)/.60),s=Math.sin(shownLane.yaw),c=Math.cos(shownLane.yaw);
+      const end={x:shownLane.x+s*shownLane.length,z:shownLane.z+c*shownLane.length};
+      const length=shownLane.length*Math.min(1,unpoObstacle(shownLane,end,b.collisions));
+      if(length>.04)alignStrip(warning,{...shownLane,length});
       warning.fill.material.color.setHex(a.cast.next===1?0xd65bff:0xee8b45);
       warning.outline.material.color.setHex(a.cast.next===1?0xf3aeff:0xffe194);
       warning.fill.material.opacity=.24+.24*q;
     }
-    const age=lastImpact?b.time-lastImpact.time:1;
-    if(s.mode==='fight'&&lastImpact&&age>=0&&age<.27){
-      alignStrip(impact,lastImpact.lane,.067);
-      impact.fill.material.color.setHex(0xf1a7ff);impact.fill.material.opacity=(1-age/.27)*.78;
-      impact.outline.material.color.setHex(0xffedff);impact.outline.material.opacity=1-age/.27;
-      sparks.visible=true;
-      if(lastImpact.wave===1)sparks.position.copy(tip.getWorldPosition(P));
-      else sparks.position.set(lastImpact.lane.x,.4,lastImpact.lane.z);
-      sparks.scale.setScalar(.24+age*1.15);
-      sparks.material.opacity=.90*(1-age/.27);
+    for(const [i,{flight,spin}] of flightMeshes.entries()){
+      const shot=b.unpoShots[i];
+      flight.visible=fighting&&Boolean(shot);
+      if(!flight.visible)continue;
+      const pos=interpolate({...shot,prevYaw:shot.yaw},blend),age=b.time-shot.start;
+      flight.position.set(pos.x,shot.y,pos.z);flight.rotation.y=shot.yaw;
+      spin.rotation.set(age*9,age*6,.22);
+    }
+    bursts=bursts.filter(e=>b.time-e.time<unpoFlight.burstSeconds);
+    for(const [i,{g,flash,ring,debris}] of fragments.entries()){
+      const e=bursts.at(-1-i);g.visible=fighting&&Boolean(e);
+      if(!g.visible)continue;
+      const s=cap((b.time-e.time)/unpoFlight.burstSeconds);
+      g.position.set(e.x,e.y,e.z);flash.visible=s<.38;
+      flash.scale.setScalar(.24+.91*s);flash.material.opacity=cap(1-s/.38);
+      ring.position.y=.03-e.y;ring.scale.setScalar(.18+1.82*s);ring.material.opacity=.95*(1-s);
+      debris.forEach((m,i)=>{
+        const a=i*2.399963+e.id*.71,r=(.45+(i%4)*.24)*s;
+        m.position.set(Math.cos(a)*r,Math.max(.06-e.y,(1+(i%3)*.44)*s-1.5*s*s),Math.sin(a)*r);
+        m.scale.setScalar((.14+(i%3)*.025)*(1-s));m.rotation.set(a+s*7,s*8,a);
+      });
     }
     if(fading&&s.mode!=='clear'){
       defeatBursts=[.09,.34,.61,.92,1.24].filter(v=>down>=v).length;
@@ -140,8 +186,12 @@ export async function addDounkosView(scene,cfg){
     }
   }
   reset();
-  return {render,reset,chest(){return root.visible?root.getWorldPosition(P).add(new T.Vector3(0,1.45,0)):null;},
+  return {render,reset,sampleStaff(b,yaw,seconds){
+      root.position.set(b.x,0,b.z);root.rotation.set(0,yaw,0);root.scale.setScalar(1);
+      setPose('Cast',seconds);root.updateMatrixWorld(true);
+      const p=tip.getWorldPosition(P);return {x:p.x,y:p.y,z:p.z};
+    },chest(){return root.visible?root.getWorldPosition(P).add(new T.Vector3(0,1.45,0)):null;},
     report(){return {visible:root.visible,clip,clipProgress:clip==='Cast'?time/castTiming.end:clip?time/clips.get(clip).duration:0,
       modelMeshes:skinned.length,clips:[...clips.keys()],staffTip:root.visible?tip.getWorldPosition(P).toArray():null,
-      warning:shownLane,defeatBursts};}};
+      warning:shownLane,projectiles:flightMeshes.filter(x=>shots.visible&&x.flight.visible).map(x=>x.flight.position.toArray()),bursts:shots.visible?bursts.map(({x,y,z,impact})=>({x,y,z,impact})):[],defeatBursts};}};
 }

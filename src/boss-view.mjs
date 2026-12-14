@@ -1,17 +1,19 @@
 import {assetUrl} from './asset-url.mjs?v=cast-refresh-1';
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {skyPosition} from './sky-missile.mjs';
+import {makeShootMissile} from './shoot-missile-view.mjs';
 import {clamp,interpolate} from './simulation.mjs';
 import {sector} from './battle-view.mjs?v=unpo-boss-1';
 
 const required=['Idle','Walk','Punch','SpinAttack','GroundSlam','Charge','Guard','Hit','Stagger','Overheat','Enrage','Defeat'];
 const socketNames=['Eye','Chest','Fist_L','Fist_R','Foot_L','Foot_R','GroundImpact','Smoke_L','Smoke_R'];
-const atkNames=new Set(['Punch','SpinAttack','GroundSlam','Charge','UnpoMissile']);
+const atkNames=new Set(['Punch','SpinAttack','GroundSlam','Charge','UnpoMissile','SkyMissile']);
 const clamp01=n=>clamp(n,0,1), rng=i=>{const x=Math.sin(i*71.416+81.315)*43758.5453;return x-Math.floor(x);};
-const danger={Punch:0xffb65a,SpinAttack:0xff8348,GroundSlam:0xff7858,Charge:0xffb458,UnpoMissile:0xff7254};
+const danger={Punch:0xffb65a,SpinAttack:0xff8348,GroundSlam:0xff7858,Charge:0xffb458,UnpoMissile:0xff7254,SkyMissile:0xffb656};
 const warningSets={
   Punch:{range:3.20,angle:86,shape:'sector'},SpinAttack:{range:3.70,angle:360,shape:'circle'},
-  GroundSlam:{range:4.40,angle:360,shape:'circle'},Charge:{range:4.25,halfWidth:1.42,shape:'charge'},UnpoMissile:{range:1.60,angle:360,shape:'landing'}
+  GroundSlam:{range:4.40,angle:360,shape:'circle'},Charge:{range:4.25,halfWidth:1.42,shape:'charge'},UnpoMissile:{range:1.60,angle:360,shape:'landing'},SkyMissile:{range:1.70,angle:360,shape:'sky'}
 };
 function ground(scene,geo,color,opacity){
   const m=new T.Mesh(geo,new T.MeshBasicMaterial({color,transparent:true,opacity,depthWrite:false,side:T.DoubleSide,toneMapped:false}));
@@ -124,6 +126,8 @@ export async function addBossView(scene,cfg){
     model.scale.setScalar(scale);model.position.copy(bounds.getCenter(new T.Vector3())).multiplyScalar(-scale);
     stub.visible=false;orb.add(model);
   }).catch(()=>{}); // Retain the simple stand-in if the decorative model is unavailable.
+  const sky=makeShootMissile();scene.add(sky.root);sky.root.visible=false;
+  const skyNose=new T.Vector3(1,0,0),skyAxis=new T.Vector3();
   const spark=makeDust(scene,false),smoke=makeDust(scene,true);
   const waveGeo=new T.RingGeometry(.89,1,56);
   const waves=Array.from({length:5},()=>({mesh:ground(scene,waveGeo,0xffaa56,.6),birth:-1e9,life:.4,size:1}));
@@ -145,7 +149,7 @@ export async function addBossView(scene,cfg){
     act.time=act.getClip().duration*clipAt;mixer.update(0);
   }
   function fullReset(){
-    mixer.stopAllAction();root.visible=shadow.visible=guide.visible=lane.visible=orb.visible=false;
+    mixer.stopAllAction();root.visible=shadow.visible=guide.visible=lane.visible=orb.visible=sky.root.visible=false;
     for(const w of Object.values(warnings))w.root.visible=false;
     for(const w of waves){w.birth=-1e9;w.mesh.visible=false;}
     spark.reset();smoke.reset();
@@ -156,7 +160,7 @@ export async function addBossView(scene,cfg){
   function warningUpdate(a,p,t,showDebug){
     lane.visible=false;for(const w of Object.values(warnings))w.root.visible=false;
     const name=a.state, attack=a.attackSpec??warningSets[name], winding=a.attackStage==='windup', active=a.attackStage==='active';
-    if(!atkNames.has(name)||!attack||(!winding&&!(active&&(showDebug||attack.shape==='landing'))))return null;
+    if(!atkNames.has(name)||!attack||(!winding&&!(active&&(showDebug||attack.shape==='landing'||attack.shape==='sky'))))return null;
     const frac=a.clipProgress??0,yaw=a.attackYaw??a.lockedYaw??a.yaw,alpha=winding?.19+.22*clamp01(frac*2):.18;
     if(attack.shape==='charge'){
       const origin=a.attackOrigin??p, len=attack.range, width=attack.halfWidth*2;
@@ -172,11 +176,11 @@ export async function addBossView(scene,cfg){
       warningAngles[name]=attack.angle;
       area=warnings[name]=sector(scene,1,attack.angle,danger[name],.25);
     }
-    const center=attack.shape==='landing'?a.missile:p;
+    const center=attack.shape==='landing'?a.missile:attack.shape==='sky'?a.skyMissile:p;
     if(!center)return null;
-    area.set(center,true,yaw,.046);area.style(danger[name],attack.shape==='landing'?.42+.14*Math.sin(t*17):alpha);
+    area.set(center,true,yaw,.046);area.style(attack.shape==='sky'&&center.locked?0xff4f40:danger[name],attack.shape==='landing'||attack.shape==='sky'?.42+.14*Math.sin(t*17):alpha);
     area.root.scale.set(attack.range,1,attack.range);
-    return {name,shape:attack.shape,yaw,radius:attack.range,angle:attack.angle,x:center.x,z:center.z};
+    return {name,shape:attack.shape,yaw,radius:attack.range,angle:attack.angle,x:center.x,z:center.z,...(attack.shape==='sky'?{locked:center.locked}:{})};
   }
   function effects(a,b,t){
     for(const e of b.events){
@@ -184,7 +188,7 @@ export async function addBossView(scene,cfg){
       if(e.actorId!=null&&e.actorId!==a.id)continue;
       if(e.type==='boss-impact'){
         const name=e.attack??a.state, c=danger[name]??0xffb35e;
-        if(name==='UnpoMissile'&&e.landing){
+        if((name==='UnpoMissile'||name==='SkyMissile')&&e.landing){
           const {x,z}=e.landing;
           pulse(x,z,e.radius,t,c,.58);spark.emit(y2.set(x,.12,z),t,17,0xffb664,1.06);
           smoke.emit(y2,t,6,0xb78565);cameraShake=Math.max(cameraShake,.08);
@@ -256,6 +260,16 @@ export async function addBossView(scene,cfg){
       orb.position.set(m.fromX+(m.x-m.fromX)*p,2.65*(1-p)+.16*p+2.9*Math.sin(Math.PI*p),m.fromZ+(m.z-m.fromZ)*p);
       orb.rotation.set(p*Math.PI*5,p*Math.PI*6,p*Math.PI*4);
     }
+    const skyShot=a.skyMissile;
+    sky.root.visible=Boolean(skyShot&&a.attackStage==='active'&&!intro&&!defeat);
+    if(sky.root.visible){
+      const f=skyPosition(skyShot),p=skyPosition(skyShot,Math.max(0,skyShot.age-.014));
+      sky.root.position.set(f.x,f.y,f.z);
+      skyAxis.set(f.x-p.x,f.y-p.y,f.z-p.z);
+      if(skyAxis.lengthSq()<.000001)skyAxis.set(0,1,0);
+      sky.root.quaternion.setFromUnitVectors(skyNose,skyAxis.normalize());
+      sky.exhaust.scale.setScalar(.92+.13*Math.sin(clock*43));
+    }
     if(!intro&&!defeat)effects(a,b,vfxTime);
     if(intro&&introTime>.7&&wake===0){
       wake=clock+.28;pulse(a.x,a.z,a.radius*1.38,vfxTime,0xffa658,.49);
@@ -288,6 +302,7 @@ export async function addBossView(scene,cfg){
   return {render:draw,reset:fullReset,chest(){return root.visible?world('Chest'):null;},
     report(){return {visible:root.visible,position:root.position.toArray(),dimensions:dims.toArray(),modelScale,
       clip:clipName,clipProgress:clipAt,phase,healthPose,activeAttack,warning,sparks,smoke:smokes,cameraShake,
+      skyMissile:sky.root.visible?{position:sky.root.position.toArray()}:null,
       missile:orb.visible?{position:orb.position.toArray(),spin:orb.rotation.y}:null,
       socketNames:Object.keys(sockets),boneCount:boneNames.size,clips:[...clips.keys()],
       glow:[...emitters.values()].map(m=>({color:m.emissive.getHex(),intensity:m.emissiveIntensity})),

@@ -1,8 +1,8 @@
 import {arenaSettings} from './arena-config.mjs';
-import {bossSpec} from './boss-config.mjs?v=unpo-boss-1';
+import {bossSpec} from './boss-config.mjs?v=boss-flight-20261215';
 import {healingSettings} from './healing-config.mjs?v=unpo-boss-1';
 
-import {dounkosRoom,labVats,labZones,makeDounkosSpec} from './dounkos-combat.mjs';
+import {dounkosRoom,labVats,labZones,makeDounkosSpec} from './dounkos-combat.mjs?v=boss-flight-20261215';
 
 export const campaign={
   stage2:{title:'魔導研究所',entry:95.9,bounds:dounkosRoom,zones:labZones,introSeconds:1.35,bossMusicAt:.55},

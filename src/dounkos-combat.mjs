@@ -1,6 +1,5 @@
 import {distance,facing} from './combat-rules.mjs';
-import {intersectLane} from './magic-lane.mjs';
-export {intersectLane};
+import {unpoFlight} from './dounkos-projectile.mjs';
 const EPS=1e-7;
 export const castTiming=Object.freeze({release:.875,second:1.475,end:1.875,settle:.43});
 export const dounkosRoom=Object.freeze({minX:-12,maxX:12,minZ:94,maxZ:133});
@@ -16,17 +15,21 @@ export function makeDounkosSpec(base){
     enrageThreshold:.5,enrageSeconds:0,noticeDistance:15,turnRate:7.5,knockbackTaken:0,
     speedMultiplier:.37,approachGap:3.25,rethink:.22,castRange:9.5,
     phase2:{attackMultiplier:1.15,speedMultiplier:1.18,windupMultiplier:1,recoveryMultiplier:1},
-    attackPatterns:{Cast:{shape:'lane',damage:26,windup:castTiming.release,active:.11,recovery:castTiming.end-castTiming.release,range:12,halfWidth:.84,angle:0,clip:[.875,.985,1.875]}}};
+    attackPatterns:{Cast:{shape:'projectile',damage:26,windup:castTiming.release,active:.11,recovery:castTiming.end-castTiming.release,range:12,halfWidth:unpoFlight.radius,angle:0,clip:[.875,.985,1.875]}}};
 }
-const band=(b,p)=>({x:b.x,z:b.z,yaw:facing(b,p),length:b.spec.attackPatterns.Cast.range,halfWidth:b.spec.attackPatterns.Cast.halfWidth});
-export function beginDounkosCast(b,t,p,emit){
+function aim(b,p,sampleStaff,release){
+  const bossYaw=facing(b,p), spec=b.spec.attackPatterns.Cast;
+  const origin=sampleStaff?.(b,bossYaw,release)??{x:b.x,y:.9,z:b.z};
+  return {...origin,bossYaw,yaw:facing(origin,p),length:spec.range,halfWidth:spec.halfWidth};
+}
+export function beginDounkosCast(b,t,p,emit,sampleStaff){
   if(b.hp<=0||b.attackStage||!['Idle','Approach','Hit','Stagger','Overheat'].includes(b.state))return false;
   const active={...b.spec.attackPatterns.Cast,damage:Math.round(b.spec.attackPatterns.Cast.damage*(b.phase===2?b.spec.phase2.attackMultiplier:1))};
-  const lane=band(b,p);
+  const lane=aim(b,p,sampleStaff,castTiming.release);
   b.state='Cast';b.stateSince=t;b.end=t+castTiming.end+castTiming.settle;
-  Object.assign(b,{attackStage:'windup',attackSpec:active,attackYaw:lane.yaw,lockedYaw:lane.yaw,yaw:lane.yaw,
+  Object.assign(b,{attackStage:'windup',attackSpec:active,attackYaw:lane.yaw,lockedYaw:lane.bossYaw,yaw:lane.bossYaw,
     cast:{start:t,double:b.phase===2,next:0,lanes:[{...lane,at:t+castTiming.release}]},clipProgress:0,swingResolved:false});
-  emit('boss-attack',b,{attack:'Cast',shape:'lane',wave:1,at:t+castTiming.release});
+  emit('boss-attack',b,{attack:'Cast',shape:'projectile',wave:1,at:t+castTiming.release});
   return true;
 }
 export function dounkosPhaseTwo(b,t,emit){
@@ -38,7 +41,7 @@ export function dounkosPhaseTwo(b,t,emit){
   return true;
 }
 export function tickDounkos(b,ctx,dt,idle){
-  const {t,p,col,move,steer,emit,strike,cfg}=ctx;
+  const {t,p,col,move,steer,emit,launchUnpo,sampleStaff,cfg}=ctx;
   if(b.cast){
     const cast=b.cast,age=t-cast.start;
     b.clipProgress=Math.min(1,age/castTiming.end);
@@ -48,13 +51,13 @@ export function tickDounkos(b,ctx,dt,idle){
     if(next&&t+EPS>=next.at){
       cast.next++;
       b.attackCount++;
-      emit('boss-impact',b,{attack:'Cast',shape:'lane',lane:next,wave:cast.next});
-      strike(b,b.attackSpec,{lane:next});
-      if(b.cast!==cast)return; // A just guard can interrupt the cast.
+      b.attackYaw=next.yaw;b.lockedYaw=b.yaw=next.bossYaw;
+      launchUnpo(b,next,cast.next);
       if(cast.double&&cast.next===1){
-        const second=band(b,p);
+        const second=aim(b,p,sampleStaff,castTiming.second);
+        b.lockedYaw=b.yaw=second.bossYaw;
         cast.lanes.push({...second,at:cast.start+castTiming.second});
-        emit('boss-attack',b,{attack:'Cast',shape:'lane',wave:2,at:cast.start+castTiming.second});
+        emit('boss-attack',b,{attack:'Cast',shape:'projectile',wave:2,at:cast.start+castTiming.second});
       }
       b.attackStage=cast.next<cast.lanes.length?'windup':'recovery';
     }
@@ -68,7 +71,7 @@ export function tickDounkos(b,ctx,dt,idle){
   const gap=distance(b,p), spec=b.spec;
   if(gap>spec.noticeDistance){if(b.state!=='Idle')idle(b,'Idle',t);return;}
   const yaw=facing(b,p), los=!col.barriers(b,p,.02).length;
-  if(los&&gap<=spec.castRange&&t+EPS>=b.readyAt){beginDounkosCast(b,t,p,emit);return;}
+  if(los&&gap<=spec.castRange&&t+EPS>=b.readyAt){beginDounkosCast(b,t,p,emit,sampleStaff);return;}
   if(gap>spec.approachGap){
     if(b.state!=='Approach')idle(b,'Approach',t);
     const speed=cfg.player.speed*spec.speedMultiplier*(b.phase===2?spec.phase2.speedMultiplier:1);
