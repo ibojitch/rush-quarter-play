@@ -6,7 +6,7 @@ import {makeAudioOutput} from './audio-output.mjs';
 import {attachSe} from './se.mjs?v=boss-flight-20261215';
 import {addUnpoFinisher,unpoTiming} from './unpo-finisher-view.mjs?v=finisher-restore-1';
 import {createCutin} from './cutin.mjs?v=dounkos-s2-20261213';
-import {finisherSettings,dounkosFinisherSettings,finisherLeadRate} from './finisher-config.mjs?v=dounkos-s2-20261213';
+import {finisherSettings,voicedFinisherSettings,finisherLeadRate} from './finisher-config.mjs?v=monolith-voice-20261215';
 import {campaign,campaignSettings} from './stage-config.mjs?v=boss-flight-20261215';
 import {createStage} from './stage.mjs?v=dounkos-s2-20261213';
 import {createStageSelectGesture} from './stage-select.mjs';
@@ -87,7 +87,7 @@ async function start(){
   const clearInput=()=>{actions.release();input.release();dashInput.reset();queued=false;};
   function playFinisher(complete=false){
     const boss=stage.snapshot().boss;
-    if(finale||!cutin.play(boss?.bossKind==='dounkos'?dounkosFinisherSettings:finisherSettings))return false;
+    if(finale||!cutin.play((complete||boss?.bossKind==='dounkos')?voicedFinisherSettings:finisherSettings))return false;
     const p=battle.player,f=follow.basis.forward;
     const target=boss?{x:boss.x,z:boss.z,y:1.75,radius:boss.radius}:{x:p.x+f.x*3.2,z:p.z+f.z*3.2,y:1.55};
     finale={target,complete,time:0};
