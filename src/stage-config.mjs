@@ -1,4 +1,5 @@
 import {planIndustrialLayout} from './industrial-layout.mjs';
+import {tuneCampaignRobots} from './robot-config.mjs';
 import {arenaSettings} from './arena-config.mjs?v=beam-impact-20261215';
 import {bossSpec} from './boss-config.mjs?v=boss-flight-20261215';
 import {healingSettings} from './healing-config.mjs?v=unpo-boss-1';
@@ -36,12 +37,7 @@ export function campaignSettings(spec=campaign){
   // Tune the campaign without changing the shared robot/boss training baseline.
   Object.assign(cfg.battle.player,{perfectWindow:.28,invulnerable:.80});
   Object.assign(cfg.group,{maxRobotAttackers:1,robotAttackBreather:.36});
-  const robotTuning={
-    standard:{attack:14,telegraphSeconds:.82,recoverSeconds:1.10},
-    scout:{attack:11,telegraphSeconds:.60,recoverSeconds:.82},
-    heavy:{attack:25,telegraphSeconds:1.20,recoverSeconds:1.80}
-  };
-  for(const [type,tuning] of Object.entries(robotTuning))Object.assign(cfg.robotTypes[type],tuning);
+  tuneCampaignRobots(cfg.robotTypes);
   const boss=cfg.robotTypes.boss;
   Object.assign(boss,{maxHP:400,guardCooldown:9,overheatEvery:3,overheatSeconds:2.6});
   Object.assign(boss.phase2,{attackMultiplier:1.12,windupMultiplier:.95,recoveryMultiplier:.95});

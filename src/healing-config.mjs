@@ -1,14 +1,12 @@
+import {robotDrops} from './robot-config.mjs';
+
 export const healingSettings={
   items:{
     small:{label:'ボジポーション（小）',hp:15},
     large:{label:'ボジポーション（大）',hp:30},
     capsule:{label:'回復カプセル',hp:25}
   },
-  drops:{
-    standard:{kind:'small',chance:.20},
-    scout:{kind:'small',chance:.20},
-    heavy:{kind:'large',chance:.50}
-  },
+  drops:robotDrops,
   missileDrop:{kind:'small',chance:1/8},
   rescueThreshold:.30,
   rescueMultiplier:2,
