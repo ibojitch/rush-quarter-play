@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {planIndustrialLayout} from './industrial-layout.mjs';
+import {planIndustrialLayout} from './industrial-layout.mjs?v=district-victory-20261216';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 const palette={

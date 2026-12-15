@@ -1,4 +1,4 @@
-import {robotDrops} from './robot-config.mjs';
+import {robotDrops} from './robot-config.mjs?v=district-victory-20261216';
 
 export const healingSettings={
   items:{

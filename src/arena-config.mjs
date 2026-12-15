@@ -1,6 +1,6 @@
 import {settings as phase3} from './config.mjs';
 import {scenarioSettings} from './scenarios.mjs';
-import {robotTypes} from './robot-config.mjs';
+import {robotTypes} from './robot-config.mjs?v=district-victory-20261216';
 export {robotTypes};
 export const arenaSettings={
   ...phase3,

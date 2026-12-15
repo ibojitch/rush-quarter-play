@@ -1,8 +1,8 @@
-import {planIndustrialLayout} from './industrial-layout.mjs';
-import {tuneCampaignRobots} from './robot-config.mjs';
-import {arenaSettings} from './arena-config.mjs?v=beam-impact-20261215';
+import {planIndustrialLayout} from './industrial-layout.mjs?v=district-victory-20261216';
+import {tuneCampaignRobots} from './robot-config.mjs?v=district-victory-20261216';
+import {arenaSettings} from './arena-config.mjs?v=district-victory-20261216';
 import {bossSpec} from './boss-config.mjs?v=boss-flight-20261215';
-import {healingSettings} from './healing-config.mjs?v=unpo-boss-1';
+import {healingSettings} from './healing-config.mjs?v=district-victory-20261216';
 
 import {dounkosRoom,labVats,labZones,makeDounkosSpec} from './dounkos-combat.mjs?v=boss-flight-20261215';
 

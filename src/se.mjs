@@ -1,5 +1,5 @@
 import {assetUrl} from './asset-url.mjs';
-import {cues,cueFor,makeSynthetic} from './se-cues.mjs?v=boss-flight-20261215';
+import {cues,cueFor,makeSynthetic} from './se-cues.mjs?v=district-victory-20261216';
 const key='rush-quarter.phase4.se.v1', cap=6, queueCap=8, queueAge=.28;
 const volume100=v=>Math.min(100,Math.max(0,Math.round(v)));
 export function attachSe({slider,value,getOutput,qa=false,muted=false}){
