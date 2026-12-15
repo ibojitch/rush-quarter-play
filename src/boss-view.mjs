@@ -1,3 +1,4 @@
+import {beamHitRoll} from './beam-hit-feedback.mjs';
 import {assetUrl} from './asset-url.mjs?v=cast-refresh-1';
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -220,7 +221,7 @@ export async function addBossView(scene,cfg){
     const introTime=stage.introTime??stage.elapsed??0, down=stage.defeatTime??0;
     const pos=interpolate(a,tween),vfxTime=clock;
     root.position.set(pos.x,intro?clamp(.18*(introTime-1),-.18,0):0,pos.z);
-    root.rotation.y=pos.yaw;
+    root.rotation.set(0,pos.yaw,defeat?0:beamHitRoll(a,b.time));
     const dissolve=defeat?clamp01((down-1.24)/.70):0;
     root.scale.setScalar(1-dissolve*.99);
     root.visible=stage.mode!=='clear'&&dissolve<.999;

@@ -1,3 +1,4 @@
+import {beamHitRoll} from './beam-hit-feedback.mjs';
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {assetUrl} from './asset-url.mjs';
@@ -127,7 +128,7 @@ export async function addDounkosView(scene,cfg){
     const p=interpolate(a,blend),fading=s.mode==='defeat'||s.mode==='clear',down=s.defeatTime??0;
     root.position.set(p.x,0,p.z);root.rotation.set(0,p.yaw,0);
     root.visible=s.mode!=='clear';root.scale.setScalar(fading?1-.99*cap((down-1.24)/.8):1);
-    root.rotation.z=fading?-.65*cap(down/1.24):0;
+    root.rotation.z=fading?-.65*cap(down/1.24):beamHitRoll(a,b.time);
     shadow.visible=root.visible;shadow.position.set(p.x,.021,p.z);shadow.scale.set(.77*root.scale.x,.62*root.scale.x,1);
     if(a.cast&&!fading)setPose('Cast',Math.max(0,b.time-a.cast.start));
     else if(a.state==='Approach'&&a.speed>.04){

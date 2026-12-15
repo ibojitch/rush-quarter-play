@@ -1,3 +1,4 @@
+import {beamCanShove} from './beam-hit-feedback.mjs';
 import {createCollision} from './collision.mjs';
 import {sweepBody} from './body-collision.mjs';
 import {createBuddyBrain} from './buddyAI.mjs';
@@ -212,10 +213,18 @@ export function createBattle(cfg,{beamSocket=()=>undefined,sampleStaff}={}){
     if(!beam)return;
     const active=beam, sample=(at)=>mouth(active,beamSocket(Math.min(1,Math.max(0,(at-active.start)/lc.seconds))));
     const lead=Math.max(t-dt,active.start),tail=Math.min(t,active.end);
-    applyBeam({beam:active,origin:sample((lead+tail)/2),walls:cfg.world.obstacles,crates,targets:[...enemies,...practice],config:active.kind==='super'?superBeamCfg:lc,from:lead,to:tail,onBreak:breakBox,
+    const hitOrigin=sample((lead+tail)/2);
+    applyBeam({beam:active,origin:hitOrigin,walls:cfg.world.obstacles,crates,targets:[...enemies,...practice],config:active.kind==='super'?superBeamCfg:lc,from:lead,to:tail,onBreak:breakBox,
       onHit(e,amount,end,first){
         lastDamage={who:'enemy',kind:'beam',amount};
-        if(first){e.flashUntil=t+.13;add('beam-hit',e,{impactKind:'beam',height:isBoss(e)?1.62:.72});}
+        if(first){
+          e.flashUntil=t+.13;
+          if(e.hp>EPS){
+            if(beamCanShove(e))knock(e,hitOrigin,'beam');
+            else e.beamFlinchAt=t;
+          }
+          add('beam-hit',e,{impactKind:'beam',height:isBoss(e)?1.62:.72});
+        }
         if(e.spec&&e.hp<=EPS)finish(e);
       }
     });

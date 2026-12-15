@@ -1,3 +1,4 @@
+import {beamHitRoll} from './beam-hit-feedback.mjs';
 import {assetUrl} from './asset-url.mjs';
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -64,7 +65,7 @@ export async function addRobotViews(scene,cfg,battle){
       const tele=a.state==='AttackWindup',swing=a.state==='Attack',recover=a.state==='Recovery';
       root.visible=shadow.visible=fade>.02;
       root.position.set(p.x,0,p.z);root.rotation.y=p.yaw;
-      root.rotation.z=a.state==='Stagger'?.10*Math.sin(t*18):a.state==='Hit'?.12:dead?-.30*(1-fade):0;
+      root.rotation.z=(a.state==='Stagger'?.10*Math.sin(t*18):a.state==='Hit'?.12:dead?-.30*(1-fade):0)+beamHitRoll(a,t);
       root.scale.setScalar(fade);
       shadow.position.set(p.x,.028,p.z);shadow.scale.set(a.radius*fade,a.radius*.79*fade,1);
       guide.position.set(p.x,.049,p.z);guide.scale.setScalar(a.radius);guide.visible=debug&&!dead;

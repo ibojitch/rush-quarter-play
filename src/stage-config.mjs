@@ -1,4 +1,4 @@
-import {arenaSettings} from './arena-config.mjs';
+import {arenaSettings} from './arena-config.mjs?v=beam-impact-20261215';
 import {bossSpec} from './boss-config.mjs?v=boss-flight-20261215';
 import {healingSettings} from './healing-config.mjs?v=unpo-boss-1';
 
