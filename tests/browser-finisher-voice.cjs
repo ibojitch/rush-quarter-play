@@ -34,6 +34,7 @@ async function check(browser,drill,soundOn){
     const fanfare=s.sound.history.filter(x=>x.name==='bossFanfare');
     assert.equal(boom.length,Number(soundOn));
     assert.equal(fanfare.length,Number(soundOn));
+    assert.equal(s.sound.history.filter(x=>x.name==='win').length,0);
     if(soundOn)assert.ok(Math.abs(fanfare[0].started-boom[0].started-2)<1e-8);
     assert.deepEqual(errors,[]);
     console.log('PASS',drill,'sound',soundOn?'ON':'OFF');

@@ -46,7 +46,7 @@ export function cueFor(e){
     case 'boss-impact':return ['UnpoMissile','SkyMissile'].includes(e.attack)?'bossBurst':null;
     case 'box-break':return 'box';
     case 'robot-down':return 'robot';
-    case 'victory':return String(e.actorId??'').startsWith('boss')?null:'win';
+    case 'victory':return e.enemyType==='boss'?null:'win';
     case 'defeat':return 'lose';
     default:return null; // In particular: no beam-hit/continuous damage sounds.
   }

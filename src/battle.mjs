@@ -113,7 +113,7 @@ export function createBattle(cfg,{beamSocket=()=>undefined,sampleStaff}={}){
     if(target===player||enemies.every(e=>e.hp<=0)){
       if(cfg.scenario!=='stage'||isBoss(target)||target===player){cancelCharge();stopDash();beam=null;beamView=null;enter(buddy,'Idle',t);buddyMode='Idle';}
       outcome=target===player?'defeat':'victory';
-      add(outcome,target,{target:target===player?'player':'enemy'});
+      add(outcome,target,target===player?{target:'player'}:{target:'enemy',enemyType:target.type});
     }
     return true;
   }
