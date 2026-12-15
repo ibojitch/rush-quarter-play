@@ -1,3 +1,4 @@
+import {planIndustrialLayout} from './industrial-layout.mjs';
 import {arenaSettings} from './arena-config.mjs?v=beam-impact-20261215';
 import {bossSpec} from './boss-config.mjs?v=boss-flight-20261215';
 import {healingSettings} from './healing-config.mjs?v=unpo-boss-1';
@@ -59,7 +60,7 @@ export function campaignSettings(spec=campaign){
   cfg.assets.dounkos='./assets/dounkos-rigged.glb';
   cfg.bossVariants={dounkos:makeDounkosSpec(boss)};
   cfg.world.bounds={...spec.bounds};
-  cfg.world.industrialEnd=spec.zones.find(z=>z.kind==='rest').enter-1.25;
+  cfg.world.industrialEnd=planIndustrialLayout(spec).end;
   cfg.world.obstacles=[
     ...labVats.map(([x,z])=>({x,z,w:1.76,d:1.76,h:1.8,districtProp:'lab-vat'})),
     {x:-5.8,z:13.7,districtProp:'firmware',w:2.7,d:1.8,h:1.15,kind:'fern'},

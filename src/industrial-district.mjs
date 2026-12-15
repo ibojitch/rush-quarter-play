@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {planIndustrialLayout} from './industrial-layout.mjs';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 const palette={
@@ -163,23 +164,27 @@ function district(scene,name,z0,z1) {
   return {pavement,warehouse,freight,fence,duct,tank,prop,finish};
 }
 
-// New obstacles are not created: props inside the boundary reuse collider footprints. Nothing here
-// participates in movement, attack range, navigation, or stage progression.
-export function addIndustrialDistrict(scene,{bounds,zones},obstacles) {
-  const [yard,crossing,works,rest]=zones;
-  const sections=[
-    {from:bounds.minZ,to:yard.exit+2,label:'01 / INTAKE',sub:'FREIGHT RECEIVING',cross:yard.enter+2.3,
-      place(d){d.warehouse(-1,2.35,'DOCK 01','oxide');d.freight(1,2.4,'teal');d.freight(1,9.45,'rust');d.fence(-1,6.9,16.9);d.duct(-1,8.5,17.2);}},
-    {from:yard.exit+2,to:crossing.exit+2,label:'02 / CROSSING',sub:'SERVICE CROSSING',cross:crossing.enter+3.8,
-      place(d){d.freight(-1,23.8,'teal');d.warehouse(1,26.1,'DOCK 02','steel');d.fence(1,19,21.5);d.duct(-1,27,35);}},
-    {from:crossing.exit+2,to:rest.enter-1.25,label:'03 / WORKS',sub:'CASTING AND COOLANT',cross:works.enter+3.6,
-      place(d){d.tank(-1,42);d.warehouse(1,49,'WORKS','oxide');d.tank(-1,49.5);d.duct(-1,37,54.5);d.fence(1,37.7,44);}}
-  ];
-  return sections.map(s=>{
-    const d=district(scene,s.label,s.from,s.to);
-    d.pavement(s);s.place(d);
-    for(const o of obstacles)
-      if(o.districtProp&&o.z>=s.from&&o.z<s.to)d.prop(o);
+// Existing dressing is bound to zone IDs, not to their position in the array.
+const dressing={
+  area1:{label:'01 / INTAKE',sub:'FREIGHT RECEIVING',crossOffset:2.3,
+    place(d){d.warehouse(-1,2.35,'DOCK 01','oxide');d.freight(1,2.4,'teal');d.freight(1,9.45,'rust');d.fence(-1,6.9,16.9);d.duct(-1,8.5,17.2);}},
+  area2:{label:'02 / CROSSING',sub:'SERVICE CROSSING',crossOffset:3.8,
+    place(d){d.freight(-1,23.8,'teal');d.warehouse(1,26.1,'DOCK 02','steel');d.fence(1,19,21.5);d.duct(-1,27,35);}},
+  area3:{label:'03 / WORKS',sub:'CASTING AND COOLANT',crossOffset:3.6,
+    place(d){d.tank(-1,42);d.warehouse(1,49,'WORKS','oxide');d.tank(-1,49.5);d.duct(-1,37,54.5);d.fence(1,37.7,44);}}
+};
+
+// Reuse collider footprints for visible props; nothing here changes gameplay.
+export function addIndustrialDistrict(scene,spec,obstacles) {
+  return planIndustrialLayout(spec,obstacles).sections.map(({zone,from,to,props})=>{
+    const style=Object.hasOwn(dressing,zone.id)?dressing[zone.id]:null;
+    const label=style?.label??zone.label??zone.id;
+    const sub=style?.sub??zone.subtitle??'';
+    const cross=style?zone.enter+style.crossOffset:(from+to)/2;
+    const d=district(scene,label,from,to);
+    d.pavement({cross,label,sub});
+    style?.place(d);
+    for(const o of props)d.prop(o);
     return d.finish();
   });
 }
