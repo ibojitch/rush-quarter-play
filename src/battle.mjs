@@ -146,7 +146,8 @@ export function createBattle(cfg,{beamSocket=()=>undefined,sampleStaff}={}){
   const hurtReach=(a,base)=>base+(isBoss(a)?Math.max(0,a.radius-.65):0);
   function knock(target,source,kind,blocked=false){
     if(target.hp<=0)return;
-    const dist=player.radius*2*kc.diameterFraction*kc[kind]*(target.spec?.knockbackTaken??1)*(blocked?kc.guard:1);
+    const resistance=kind==='bossStandingMelee'?1:target.spec?.knockbackTaken??1;
+    const dist=player.radius*2*kc.diameterFraction*kc[kind]*resistance*(blocked?kc.guard:1);
     if(pushBack(target,source,dist,kc.seconds))add('knockback',target,{kind,distance:dist,blocked});
   }
   function advanceKnockbacks(dt){
@@ -235,12 +236,19 @@ export function createBattle(cfg,{beamSocket=()=>undefined,sampleStaff}={}){
       remaining:active.end-t,progress:Math.max(0,(t-active.start)/lc.seconds),radius:lc.radius};
   }
 
-  function meleeHit(enemy,a,{attack,who,dashVariant=null}){
+  function meleeHit(enemy,a,{attack,who,dashVariant=null,standing=false}){
     const ec=enemy.spec,covering=enemy.state==='Guard'&&inSector(enemy,enemy.lockedYaw,a,Infinity,ec.guardAngle);
     const r=damage(enemy,{attack},t,{guard:covering,invulnerableSeconds:ec.invulnerable});
     lastDamage={who:enemy.id,...r};add(r.kind,enemy,{target:'enemy',amount:r.amount,who,impactKind:'punch',height:isBoss(enemy)?1.62:.74,dashBoost:Boolean(dashVariant),dashVariant});
     if(r.amount&&finish(enemy))return;
-    if(r.amount||r.kind==='guard')knock(enemy,a,who==='buddy'?'buddy':dashVariant==='super'?'superDash':dashVariant?'dash':'normal',covering);
+    if(r.amount||r.kind==='guard'){
+      const kind=who==='buddy'?'buddy':dashVariant==='super'?'superDash':dashVariant?'dash':standing&&kc.standingMelee!=null?'standingMelee':'normal';
+      // Heavy bosses only give ground when free to flinch. Never interrupt a committed attack.
+      if(standing&&isBoss(enemy)){
+        if(r.amount&&!covering&&canBossBeInterruptHit(enemy))knock(enemy,a,'bossStandingMelee');
+      }else knock(enemy,a,kind,covering);
+      if(standing&&kc.standingRecoil>0)knock(a,enemy,'standingRecoil',covering);
+    }
     if(r.amount&&!covering){if(isBoss(enemy)){if(canBossBeInterruptHit(enemy))bossState(enemy,'Hit',t,ec.hitSeconds);}else if(enemy.state!=='Stagger')enter(enemy,'Hit',t,ec.hitSeconds);}
   }
   function playerStrike(){
@@ -254,7 +262,7 @@ export function createBattle(cfg,{beamSocket=()=>undefined,sampleStaff}={}){
       const amount=chipCrate(box,source.attack,t,breakBox);lastDamage={who:box.id,kind:'box',amount};add('box-hit',box,{amount,dashBoost:Boolean(dashVariant),dashVariant});return;
     }
     if(!enemy){lastDamage={who:'enemy',kind:'miss',amount:0};return;}
-    meleeHit(enemy,player,{attack:source.attack,who:'player',dashVariant});
+    meleeHit(enemy,player,{attack:source.attack,who:'player',dashVariant,standing:!dashVariant});
   }
 
   function spinStrike(){

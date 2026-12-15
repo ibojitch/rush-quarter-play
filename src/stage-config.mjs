@@ -27,6 +27,10 @@ export function campaignSettings(spec=campaign){
   const cfg=structuredClone(arenaSettings);
   cfg.scenario='travel';cfg.enemies=[];cfg.robotTypes.boss=structuredClone(bossSpec);
   cfg.battle.player.attack*=2;
+  // Keep the hit window aligned with the shortened standing attack clip.
+  const normalAttackScale=.70;
+  for(const key of ['attackLength','strikeStart','strikeEnd'])cfg.battle.player[key]*=normalAttackScale;
+  Object.assign(cfg.knockback,{standingMelee:.80,standingRecoil:.32,bossStandingMelee:.20});
   cfg.battle.player.spin={chargeSeconds:.50,length:.76,strikeStart:.34,strikeEnd:.41,range:2.52,powerMultiplier:.80};
   // Tune the campaign without changing the shared robot/boss training baseline.
   Object.assign(cfg.battle.player,{perfectWindow:.28,invulnerable:.80});
