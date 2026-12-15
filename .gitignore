@@ -1,0 +1,6 @@
+/offline.html
+__pycache__/
+/authoring/boss-asset/preview/
+/authoring/boss-asset/boss_robot.glb
+/authoring/boss-asset/boss_asset.json
+*.blend1

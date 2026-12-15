@@ -5,7 +5,7 @@
 PC：WASD／矢印キーで移動、Jで攻撃、Kでガード、Spaceを押して離すとダッシュ。
 スマートフォン：横持ち専用。開始時に対応ブラウザで全画面を試みます。画面が回らない場合は端末の回転ロックを解除し、横向きにしてください。 全画面が解除されたら、横向きにして「全画面に戻す」をタップできます。
 
-このリポジトリはプレイ用の配信ファイルのみを収録しています。
+このリポジトリがキレ次元ラッシュの開発元と GitHub Pages の配信元です。旧版のリポジトリは履歴・資料の保管用で、ゲームの実行・開発には不要です。
 Three.jsのライセンスは [vendor/package/LICENSE](vendor/package/LICENSE) を参照してください。
 
 ## 素材（Kenney / CC0 1.0）
@@ -38,4 +38,17 @@ Kenney公式の [Impact Sounds 1.0](https://kenney.nl/assets/impact-sounds) と 
 - Stage 1: モノリスの遠距離技「上空追尾」。SHOOT 自機用の銀白色のミサイル形状を移植。追尾中は橙色、着弾前の最後の1秒は着弾円を赤色で固定する。既存の第2形態専用ウンポミサイルはそのまま。
 - Stage 2: ドウンコスの杖先からウンポ弾を発射。警告帯は弾道を示し、判定は飛翔中の弾だけ。障害物、区画境界、射程端、プレイヤーとの接触で爆散。第2形態では連射する。
 
-確認: `node --test tests/*.mjs`。オフライン版を生成した場合は `node tests/browser-boss-flight.cjs`（PlaywrightとChromiumが必要）。
+## 開発・回帰テスト
+
+- ローカルで遊ぶ：`python serve.py`（既定はこのPCのみ）。スマホからLANで試すときだけ `python serve.py --lan`。
+- 単体・回帰テスト：Node.js 24 で `node --test tests/*.mjs`。
+- ブラウザ起動確認：Playwright と Chromium を用意して、`python serve.py --port 8879 --no-open` を起動し、`node tests/browser/smoke.cjs http://127.0.0.1:8879/`。PCと横持ちスマホ相当の両方を一時プロファイルで確認します。
+- オフライン版：`python tools/build_phase5_offline.py` で、現行コードと素材をまとめた `offline.html` を生成。生成物はGitに入れません。`node tests/browser/smoke.cjs --file` で起動を検証できます。
+- `tests/browser-*.cjs` は Playwright と Chromium を使用します。ローカルで起動したURLを引数に渡せます。Chromiumの実行ファイルは `NOARUSH_CHROMIUM` で指定できます。
+
+## 素材編集・生成
+
+- [モノリス編集元](authoring/boss-asset/ASSET_SPEC.md)：Blenderファイル、造形・モーションの生成コード、プレビュー・構造検査。編集用ディレクトリで生成し、ゲーム用GLBへの反映は確認後に行います。
+- `tools/build_black_iron_gate.py`・`tools/render_phase5_title.py`：Blenderで門・タイトル画像を生成。実行すると `assets/` の対応する素材を書き換えるため、作業コピーで実行してください。
+- `tools/add_ibojitch_wart_growth.py`・`tools/redistribute_ibojitch_warts.py`・`tools/refit_kirejitch_bandage.py`：入力GLBを残し、別パスへイボや絆創膏の調整版を書き出します。引数は各スクリプトの `--help`。
+- `node tools/render-finisher-portrait.mjs <Python> <Chromium> <新規出力.png>`：配信済みのカットイン画像を上書きせずに生成します。
