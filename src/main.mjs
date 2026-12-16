@@ -6,7 +6,7 @@ import {makeAudioOutput} from './audio-output.mjs';
 import {attachSe} from './se.mjs?v=district-victory-20261216';
 import {addUnpoFinisher,unpoTiming} from './unpo-finisher-view.mjs?v=finisher-restore-1';
 import {createCutin} from './cutin.mjs?v=dounkos-s2-20261213';
-import {finisherSettings,voicedFinisherSettings,finisherLeadRate} from './finisher-config.mjs?v=monolith-voice-20261215';
+import {finisherSettings,voicedFinisherSettings,finisherLeadRate} from './finisher-config.mjs?v=ibojitch-v12-art';
 import {campaign,campaignSettings} from './stage-config.mjs?v=district-victory-20261216';
 import {createStage} from './stage.mjs?v=dounkos-s2-20261213';
 import {createStageSelectGesture} from './stage-select.mjs';
@@ -57,7 +57,7 @@ async function start(){
   let rotationPaused=false,pageAway=false,fullscreenPending=false;
   let wakeLock=null,wakePending=false;
   const needsLandscape=()=>touch.matches&&!landscapeTouch.matches;
-  $('title-hero').src=assetUrl('./assets/title-ibojitch.webp');
+  $('title-hero').src=assetUrl('./assets/title-ibojitch.webp','ibojitch-v12');
   if(q.get('drill')==='boss')show($('title-subtitle'),'練習：黒鉄重装機 モノリス');
   if(q.get('drill')==='dounkos')show($('title-subtitle'),'練習：魔導科学者 ドウンコス');
   const stage=createStage({cfg,spec:campaign,makeBattle:c=>createBattle(c,{beamSocket:p=>beamSocket?.(p),sampleStaff:(...args)=>sampleStaff?.(...args)}),drill:drillMode});
