@@ -50,5 +50,6 @@ Kenney公式の [Impact Sounds 1.0](https://kenney.nl/assets/impact-sounds) と 
 
 - [モノリス編集元](authoring/boss-asset/ASSET_SPEC.md)：Blenderファイル、造形・モーションの生成コード、プレビュー・構造検査。編集用ディレクトリで生成し、ゲーム用GLBへの反映は確認後に行います。
 - `tools/build_black_iron_gate.py`・`tools/render_phase5_title.py`：Blenderで門・タイトル画像を生成。実行すると `assets/` の対応する素材を書き換えるため、作業コピーで実行してください。
+- プレイヤーの実行時モデルは `assets/ibojitch_chibi.glb`（いぼじっち v12）。`tools/build_ibojitch_v12.py` は v12 の編集用 Blender ファイル、v4 の頭部原型、置換前のゲーム用 GLB（コミット `76b52d9`）から、軽量化したモデルと既存の4クリップ、イボ再生用の形状を生成します。
 - `tools/add_ibojitch_wart_growth.py`・`tools/redistribute_ibojitch_warts.py`・`tools/refit_kirejitch_bandage.py`：入力GLBを残し、別パスへイボや絆創膏の調整版を書き出します。引数は各スクリプトの `--help`。
 - `node tools/render-finisher-portrait.mjs <Python> <Chromium> <新規出力.png>`：配信済みのカットイン画像を上書きせずに生成します。

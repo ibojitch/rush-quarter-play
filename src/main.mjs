@@ -21,7 +21,7 @@ import {attachActions} from './action-input.mjs?v=56bd871';
 import {createBattle} from './battle.mjs?v=district-victory-20261216';
 import {interpolate,smooth} from './simulation.mjs';
 import {createFollowCamera} from './camera.mjs';
-import {createScene} from './scene.mjs?v=wart-regrowth-1';
+import {createScene} from './scene.mjs?v=ibojitch-v12';
 import {addBattleView} from './battle-view.mjs?v=unpo-boss-1';
 
 const $=id=>document.getElementById(id), q=new URLSearchParams(location.search),qa=q.has('qa');
@@ -70,7 +70,7 @@ async function start(){
   resize();new ResizeObserver(resize).observe(stageEl);
   follow.update(battle.player,0,true);
   const [player,buddy,robots,bossView,foundry,dounkosView]=await Promise.all([
-    view.actor(assetUrl(cfg.assets.player,'wart-regrowth-1'),cfg.player.radius,0xf6b6ff,true),view.actor(assetUrl(cfg.assets.buddy,'cast-refresh-1'),cfg.buddy.radius,0xffda85),
+    view.actor(assetUrl(cfg.assets.player,'ibojitch-v12'),cfg.player.radius,0xf6b6ff,true),view.actor(assetUrl(cfg.assets.buddy,'cast-refresh-1'),cfg.buddy.radius,0xffda85),
     addRobotViews(view.scene,cfg,battle),addBossView(view.scene,cfg),
     addFoundry(view.scene,campaign.zones.find(zone=>zone.kind==='boss')),addDounkosView(view.scene,cfg)
   ]);
@@ -414,7 +414,7 @@ async function start(){
   if(!qa){requestAnimationFrame(raf);return;}
   const report=()=>({playing,rotationPaused,soundOn,stage:stage.snapshot(),time:battle.time,player:{...battle.player,motion:player.motion.state,visibleYaw:player.group.rotation.y,spinExtension:player.motion.spinExtension},buddy:{...battle.buddy,motion:buddy.motion.state},
     enemies:battle.enemies,enemy:battle.enemy,events:battle.events,dash:battle.dash,charge:battle.charge,beam:battle.beam,rescueUsed:battle.rescueUsed,
-    hitFx:fx.preview,wartView:{visible:player.toggled.visible,inset:player.wartInset,glow:player.chargeGlow,emissive:[...player.wartMats.keys()].map(m=>m.emissiveIntensity*Math.max(m.emissive.r,m.emissive.g,m.emissive.b))},
+    hitFx:fx.preview,playerModel:player.meta,wartView:{visible:player.toggled.visible,inset:player.wartInset,glow:player.chargeGlow,emissive:[...player.wartMats.keys()].map(m=>m.emissiveIntensity*Math.max(m.emissive.r,m.emissive.g,m.emissive.b))},
     cutin:cutin.snapshot(),unpoFinisher:{...unpo.report(),time:finale?.time??null},bossView:modelView().report(),music:bgm.report(),sound:se.report(),robots:robots.report(),triangles:view.renderer.info.render.triangles,
     healingView:healingView.report(),stationView:scenery.report(),foundry,district,drawCalls:view.renderer.info.render.calls,viewport:{w:game.clientWidth,h:game.clientHeight},renderSize:{w:stageEl.clientWidth,h:stageEl.clientHeight},landscapeTouch:landscapeTouch.matches,debug,input:input.read()});
   window.__rushQA={report,reset,jump,

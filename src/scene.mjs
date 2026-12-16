@@ -121,16 +121,19 @@ export function createScene(element,cfg,keepBuffer=false){
     const skinned=[];gltf.scene.traverse(o=>{if(o.isSkinnedMesh){o.frustumCulled=false;skinned.push(o);}});
     if(!skinned.length)throw Error('スキン付きメッシュがありません: '+url);
     const beamSocket=fighter?null:socketPositions(gltf);
-    const toggled=gltf.scene.getObjectByName(fighter?'Ibojitch_Warts':'Kirejitch_Bandage');
+    // The v12 warts are part of the head surface: hide them by morphing, not
+    // by changing the visibility of the whole head. Keep the legacy accessory path.
+    const integratedHead=fighter?gltf.scene.getObjectByName('Ibojitch_Head'):null;
+    const toggled=integratedHead?{visible:true}:gltf.scene.getObjectByName(fighter?'Ibojitch_Warts':'Kirejitch_Bandage');
     if(!toggled)throw Error('Missing character accessory in GLB: '+url);
     const wartMats=new Map(), wartMorphs=[];
     // Isolate these from body hit-flash materials so only the wart meshes glow.
-    if(fighter)toggled.traverse(node=>{
+    if(fighter)(integratedHead??toggled).traverse(node=>{
       if(!node.isMesh)return;
       const morph=node.morphTargetDictionary?.WartsBuried;
       if(morph!==undefined)wartMorphs.push([node.morphTargetInfluences,morph]);
       const clone=source=>{
-        if(!source.emissive)return source;
+        if(!source.emissive||(integratedHead&&!source.name.startsWith('IbojitchWartGlow')))return source;
         const m=source.clone();
         wartMats.set(m,{color:m.color.clone(),emissive:m.emissive.clone(),intensity:m.emissiveIntensity});
         return m;
@@ -144,7 +147,7 @@ export function createScene(element,cfg,keepBuffer=false){
     const shadow=piece(new THREE.CircleGeometry(cfg.render.shadowRadius,24),new THREE.MeshBasicMaterial({color:0x102c30,transparent:true,opacity:.32,depthWrite:false}),0,.026,0,scene);
     shadow.rotation.x=-Math.PI/2;shadow.scale.y=.72;
     const guide=ring(radius,color,scene);
-    const view={motion,group,guide,skinned,beamSocket,toggled,wartMats,get chargeGlow(){return chargeGlow;},get wartInset(){return wartMorphs[0]?.[0][wartMorphs[0][1]]??0;},meta:{clips:gltf.animations.map(x=>x.name),meshes:skinned.length},update(p,speed,dt,state,details={}){
+    const view={motion,group,guide,skinned,beamSocket,toggled,wartMats,get chargeGlow(){return chargeGlow;},get wartInset(){return wartMorphs[0]?.[0][wartMorphs[0][1]]??0;},meta:{clips:gltf.animations.map(x=>x.name),meshes:skinned.length,integratedWarts:Boolean(integratedHead)},update(p,speed,dt,state,details={}){
       group.position.set(p.x,0,p.z);group.rotation.y=p.yaw+2*Math.PI*Math.min(1,Math.max(0,((details.spinProgress??0)-.16)/.65));shadow.position.x=guide.position.x=p.x;shadow.position.z=guide.position.z=p.z;
       motion.update(speed,dt,state,details);
       toggled.visible=fighter?details.warts!==false:state!=='BeamAttack';
