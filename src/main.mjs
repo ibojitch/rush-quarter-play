@@ -70,7 +70,7 @@ async function start(){
   resize();new ResizeObserver(resize).observe(stageEl);
   follow.update(battle.player,0,true);
   const [player,buddy,robots,bossView,foundry,dounkosView]=await Promise.all([
-    view.actor(assetUrl(cfg.assets.player,'ibojitch-v12'),cfg.player.radius,0xf6b6ff,true),view.actor(assetUrl(cfg.assets.buddy,'cast-refresh-1'),cfg.buddy.radius,0xffda85),
+    view.actor(assetUrl(cfg.assets.player,'ibojitch-v12'),cfg.player.radius,0xf6b6ff,true),view.actor(assetUrl(cfg.assets.buddy,'kirejitch-reprise-v5'),cfg.buddy.radius,0xffda85),
     addRobotViews(view.scene,cfg,battle),addBossView(view.scene,cfg),
     addFoundry(view.scene,campaign.zones.find(zone=>zone.kind==='boss')),addDounkosView(view.scene,cfg)
   ]);
