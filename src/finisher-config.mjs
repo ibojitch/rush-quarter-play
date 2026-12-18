@@ -4,7 +4,7 @@ import {assetUrl} from './asset-url.mjs?v=cast-refresh-1';
 export const finisherLeadRate=.5;
 export const finisherSettings={
   text:['おまえのハートを','ぼじらせろ！！'], fitBanner:true, centerHold:1.50, label:'ウンポクリスタル・フィニッシュ',
-  characterImage:assetUrl('./assets/finisher-ibojitch.png','ibojitch-v12'),
+  characterImage:assetUrl('./assets/finisher-ibojitch.png','ibojitch-v15'),
   backgroundEffect:'burst',
   outline:'#1b0d37',
   entryDirection:'left',exitDirection:'right',

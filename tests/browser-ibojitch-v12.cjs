@@ -34,7 +34,8 @@ async function main(){
       assert.equal(s.playing,true);assert.equal(s.landscapeTouch,mobile);assert.equal(s.player.motion,'Idle');
       assert.equal(s.playerModel.integratedWarts,true);
       assert.deepEqual([...s.playerModel.clips].sort(),['Attack','Guard','Idle','Walk']);
-      assert.ok(s.playerModel.meshes>=6&&s.triangles>0&&s.drawCalls>0);
+      assert.equal(s.playerModel.meshes,5); // Four head primitives and the continuous v15 body.
+      assert.ok(s.triangles>0&&s.drawCalls>0);
       assert.equal(s.wartView.visible,true);assert.equal(s.wartView.inset,0);assert.ok(s.wartView.emissive.length>=1);
       const original={x:s.player.x,z:s.player.z};
       if(mobile){await touch('touchStart','#stick');await touch('touchMove','#stick',32,0);}
@@ -79,7 +80,7 @@ async function main(){
       if(process.env.RUSH_PLAYER_SCREENSHOT && !mobile) await page.screenshot({path:process.env.RUSH_PLAYER_SCREENSHOT});
       assert.deepEqual(errors,[]);
       await page.close();
-      console.log('PASS player v12: '+(offline?'offline ':'HTTP ')+(mobile?'landscape touch':'desktop keyboard')+' / idle, move, attack, guard, spin, dash, regrowth');
+      console.log('PASS player v15: '+(offline?'offline ':'HTTP ')+(mobile?'landscape touch':'desktop keyboard')+' / idle, move, attack, guard, spin, dash, regrowth');
     }
   }finally{await browser.close();}
 }

@@ -6,7 +6,7 @@ import {makeAudioOutput} from './audio-output.mjs';
 import {attachSe} from './se.mjs?v=district-victory-20261216';
 import {addUnpoFinisher,unpoTiming} from './unpo-finisher-view.mjs?v=finisher-restore-1';
 import {createCutin} from './cutin.mjs?v=dounkos-s2-20261213';
-import {finisherSettings,voicedFinisherSettings,finisherLeadRate} from './finisher-config.mjs?v=ibojitch-v12-art';
+import {finisherSettings,voicedFinisherSettings,finisherLeadRate} from './finisher-config.mjs?v=ibojitch-v15-art';
 import {campaign,campaignSettings} from './stage-config.mjs?v=district-victory-20261216';
 import {createStage} from './stage.mjs?v=dounkos-s2-20261213';
 import {createStageSelectGesture} from './stage-select.mjs';
@@ -57,7 +57,7 @@ async function start(){
   let rotationPaused=false,pageAway=false,fullscreenPending=false;
   let wakeLock=null,wakePending=false;
   const needsLandscape=()=>touch.matches&&!landscapeTouch.matches;
-  $('title-hero').src=assetUrl('./assets/title-ibojitch.webp','ibojitch-v12');
+  $('title-hero').src=assetUrl('./assets/title-ibojitch.webp','ibojitch-v15');
   if(q.get('drill')==='boss')show($('title-subtitle'),'練習：黒鉄重装機 モノリス');
   if(q.get('drill')==='dounkos')show($('title-subtitle'),'練習：魔導科学者 ドウンコス');
   const stage=createStage({cfg,spec:campaign,makeBattle:c=>createBattle(c,{beamSocket:p=>beamSocket?.(p),sampleStaff:(...args)=>sampleStaff?.(...args)}),drill:drillMode});
@@ -70,7 +70,7 @@ async function start(){
   resize();new ResizeObserver(resize).observe(stageEl);
   follow.update(battle.player,0,true);
   const [player,buddy,robots,bossView,foundry,dounkosView]=await Promise.all([
-    view.actor(assetUrl(cfg.assets.player,'ibojitch-v12'),cfg.player.radius,0xf6b6ff,true),view.actor(assetUrl(cfg.assets.buddy,'kirejitch-reprise-v5'),cfg.buddy.radius,0xffda85),
+    view.actor(assetUrl(cfg.assets.player,'ibojitch-v15'),cfg.player.radius,0xf6b6ff,true),view.actor(assetUrl(cfg.assets.buddy,'kirejitch-reprise-v8'),cfg.buddy.radius,0xffda85),
     addRobotViews(view.scene,cfg,battle),addBossView(view.scene,cfg),
     addFoundry(view.scene,campaign.zones.find(zone=>zone.kind==='boss')),addDounkosView(view.scene,cfg)
   ]);
