@@ -6,6 +6,7 @@ security settings or needing an HTTP server.
 """
 import base64
 import json
+from html import escape
 from pathlib import Path
 import re
 from urllib.parse import urljoin, urlsplit
@@ -53,6 +54,15 @@ def patch(source, old, new):
         raise ValueError(f"Expected one match in index.html: {old}")
     return source.replace(old, new, 1)
 
+# Only the known local WOFF2 sources are bundled as data URLs.
+font_source = re.compile(r'url\("\./(assets/fonts/[A-Za-z0-9-]+\.woff2)"\)')
+
+def inline_fonts(css):
+    return font_source.sub(
+        lambda m: 'url("data:font/woff2;base64,' + encode((root / m[1]).read_bytes()) + '")',
+        css,
+    )
+
 def build():
     visit(src)
     assets = {}
@@ -84,7 +94,13 @@ def build():
         styles = re.findall(r'<link rel="stylesheet" href="\./' + re.escape(css) + r'(?:\?[^"]*)?">', template)
         if len(styles) != 1:
             raise ValueError(f"Expected the stylesheet {css} in index.html")
-        template = patch(template, styles[0], '<style>' + (root / css).read_text(encoding="utf-8") + '</style>')
+        template = patch(template, styles[0], '<style>' + inline_fonts((root / css).read_text(encoding="utf-8")) + '</style>')
+    notices = "\n\n".join(
+        f"{p.name}\n{p.read_text(encoding='utf-8')}"
+        for p in sorted((root / "assets/fonts").glob("*.txt"))
+    )
+    template = patch(template, "</body>", '<template id="font-licenses"><pre>' +
+                     escape(notices) + '</pre></template>\n</body>')
     out = root / "offline.html"
     with out.open("w", encoding="utf-8", newline="\n") as stream:
         stream.write(template)

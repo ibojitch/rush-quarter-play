@@ -53,3 +53,8 @@ Kenney公式の [Impact Sounds 1.0](https://kenney.nl/assets/impact-sounds) と 
 - プレイヤーの実行時モデルは `assets/ibojitch_chibi.glb`（いぼじっち v15）、相棒は `assets/kirejitch.glb`（きれじっち v8）。どちらも従来の動作クリップを引き継いでいます。旧版の `tools/build_ibojitch_v12.py` は v12 の編集用 Blender ファイル、v4 の頭部原型、置換前のゲーム用 GLB（コミット `76b52d9`）から、軽量化したモデルと既存の4クリップ、イボ再生用の形状を生成します。
 - `tools/add_ibojitch_wart_growth.py`・`tools/redistribute_ibojitch_warts.py`・`tools/refit_kirejitch_bandage.py`：入力GLBを残し、別パスへイボや絆創膏の調整版を書き出します。引数は各スクリプトの `--help`。
 - `node tools/render-finisher-portrait.mjs <Python> <Chromium> <新規出力.png>`：配信済みのカットイン画像を上書きせずに生成します。
+
+
+### ゲーム内フォント
+
+見出し・決め台詞は [Dela Gothic One](https://github.com/syakuzen/DelaGothic)（SIL OFL 1.1）、操作・説明は [ラノベPOP（オリジナル版）](https://www.fontna.com/blog/1706.html)（M+ FONTSのライセンスに準拠）。書体は字形を変えずにWOFF2に変換し、許諾文・著作権表示とともに `assets/fonts/` に収録。オフライン版も外部通信なしで同じ書体を表示します。

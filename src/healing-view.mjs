@@ -78,7 +78,7 @@ export function addHealingView(scene,overlayParent,cfg){
     Object.assign(label.style,{
       position:'absolute',top:'0',left:'0',whiteSpace:'nowrap',
       background:'#13331fe8',border:'1px solid #a4f3b1',borderRadius:'999px',
-      color:'#c7ffad',padding:'4px 8px',font:'900 var(--field-feedback-size, clamp(15px, 2.7vmin, 25px)) system-ui',
+      color:'#c7ffad',padding:'4px 8px',font:'900 var(--field-feedback-size, clamp(15px, 2.7vmin, 25px)) var(--game-body)',
       fontVariantNumeric:'tabular-nums',lineHeight:'1',textShadow:'0 1px 4px #06190a'
     });
     overlay.append(label);

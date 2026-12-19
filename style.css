@@ -1,4 +1,8 @@
-:root{color-scheme:dark;--cream:#fff2df;--muted:#b6cbd1;--mint:#9cebd1;--outline:#a8cad33f;--inset:clamp(12px,3vw,34px);font:500 16px/1.45 system-ui,"Yu Gothic",sans-serif;background:#152c36;color:var(--cream)}
+/* These local web fonts are also embedded in the single-file edition. */
+@font-face{font-family:"Dela Gothic One";src:url("./assets/fonts/DelaGothicOne.woff2") format("woff2");font-style:normal;font-weight:400;font-display:swap}
+@font-face{font-family:"Lanobe POP";src:url("./assets/fonts/LanobePOP.woff2") format("woff2");font-style:normal;font-weight:400;font-display:swap}
+:root{--game-body:"Lanobe POP",system-ui,"Yu Gothic",Meiryo,sans-serif;--game-display:"Dela Gothic One","Arial Black","Noto Sans JP","Yu Gothic",Meiryo,sans-serif}
+:root{color-scheme:dark;--cream:#fff2df;--muted:#b6cbd1;--mint:#9cebd1;--outline:#a8cad33f;--inset:clamp(12px,3vw,34px);font:400 16px/1.45 var(--game-body);background:#152c36;color:var(--cream)}
 *{box-sizing:border-box}html,body{width:100%;height:100%;margin:0;overflow:hidden;overscroll-behavior:none;touch-action:none}body{-webkit-user-select:none;user-select:none}
 button{font:inherit;cursor:pointer;color:var(--cream);border:1px solid var(--outline);background:#142932e8;border-radius:11px;padding:9px 13px;min-height:42px;touch-action:manipulation}button:focus-visible{outline:2px solid var(--mint);outline-offset:2px}button[aria-pressed=true]{border-color:#77e8cd;color:#b3ffe9;background:#143e3f}
 #game{position:relative;width:100%;height:100%;height:100dvh;isolation:isolate;touch-action:none;overflow:hidden}#stage{position:absolute;inset:0}canvas{display:block;width:100%;height:100%;touch-action:none}
@@ -258,7 +262,7 @@ button{font:inherit;cursor:pointer;color:var(--cream);border:1px solid var(--out
 .title-card p{margin:0;}
 .title-kicker{font-size:clamp(13px,3.9vw,19px);font-weight:900;letter-spacing:.17em;color:#adf3e3;}
 #title-name{
-  margin:.1em 0 .17em;font-family:"Arial Black","Noto Sans JP","Yu Gothic",system-ui,sans-serif;
+  margin:.1em 0 .17em;font-family:var(--game-display);
   font-size:clamp(43px,14vw,92px);font-weight:950;line-height:.99;letter-spacing:-.045em;
   color:#fff1cf;text-shadow:0 .075em #9c4699,0 .13em #2b153b,0 0 .38em #f888d161;
 }
@@ -456,3 +460,19 @@ button{font:inherit;cursor:pointer;color:var(--cream);border:1px solid var(--out
 }
 #test-start-stage:focus-visible{outline:2px solid #fff;outline-offset:2px;}
 .title-launch:has(#test-stage-picker:not([hidden])) .title-controls{margin-top:6px;}
+
+/* Large headings use Dela; the controls and longer text use Lanobe POP. */
+#title-name,.brand h1,#banner-title,#result-text,#rotate-title,#startup b{font-family:var(--game-display);font-weight:400}
+#title-subtitle,.title-controls,#start-game,.actions b,.actions small,.battle-notice,.vital,.boss-title,.stage-route,#wart-status,#drill-tip{font-synthesis:none}
+.actions b{white-space:nowrap}
+@media (pointer:fine) and (max-height:500px) {
+  .actions button{font-size:.80rem}
+  .actions small{font-size:.49rem;white-space:nowrap}
+}
+@media (pointer:fine) and (min-width:521px) and (min-height:471px) and (max-height:500px) {
+  #wart-status{top:calc(max(env(safe-area-inset-top),var(--inset)) + 180px)}
+  .battle-notice{top:31%}
+}
+@media (pointer:fine) and (min-width:521px) and (max-height:470px) {
+  #wart-status{top:calc(max(env(safe-area-inset-top),var(--inset)) + 134px)}
+}
