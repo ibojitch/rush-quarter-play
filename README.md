@@ -57,4 +57,4 @@ Kenney公式の [Impact Sounds 1.0](https://kenney.nl/assets/impact-sounds) と 
 
 ### ゲーム内フォント
 
-見出し・決め台詞は [Dela Gothic One](https://github.com/syakuzen/DelaGothic)（SIL OFL 1.1）、操作・説明は [ラノベPOP（オリジナル版）](https://www.fontna.com/blog/1706.html)（M+ FONTSのライセンスに準拠）。書体は字形を変えずにWOFF2に変換し、許諾文・著作権表示とともに `assets/fonts/` に収録。オフライン版も外部通信なしで同じ書体を表示します。
+見出し・決め台詞・ボス名・フェーズ／状態・攻撃予告は [Dela Gothic One](https://github.com/syakuzen/DelaGothic)（SIL OFL 1.1）、操作・説明は [ラノベPOP（オリジナル版）](https://www.fontna.com/blog/1706.html)（M+ FONTSのライセンスに準拠）。書体は字形を変えずにWOFF2に変換し、許諾文・著作権表示とともに `assets/fonts/` に収録。オフライン版も外部通信なしで同じ書体を表示します。

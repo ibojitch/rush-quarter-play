@@ -51,6 +51,36 @@ async function checkImage(page, selector, file, width, height) {
         await page.locator('#start-game').click();
         if (!mobile) await qa(page, 'place', {player:{x:0,z:85}});
         assert.equal((await qa(page, 'advance', mobile ? 1.5 : 3.1)).stage.mode, 'fight');
+        const bossType = await page.evaluate(async () => {
+          const face = await document.fonts.load('400 16px "Dela Gothic One"', '黒鉄重装機 モノリス PHASE');
+          const read = sel => {
+            const el = document.querySelector(sel);
+            return getComputedStyle(el).fontFamily;
+          };
+          const line = document.querySelector('.boss-title').getBoundingClientRect();
+          const hp = document.querySelector('#boss-hp').getBoundingClientRect();
+          const name = document.querySelector('#boss-name');
+          const range = document.createRange();
+          range.selectNodeContents(name);
+          const label = range.getBoundingClientRect();
+          const phase = document.querySelector('#boss-phase').getBoundingClientRect();
+          return {
+            loaded: face.some(f => f.status === 'loaded'),
+            name: read('#boss-name'), phase: read('#boss-phase'), hp: read('#boss-hp'),
+            fit: label.right <= phase.left + 1 && hp.right <= line.right + 1,
+          };
+        });
+        assert.ok(bossType.loaded && bossType.fit, 'boss HUD fits using local font: '+JSON.stringify(bossType));
+        assert.match(bossType.name, /Dela Gothic One/);
+        assert.match(bossType.phase, /Dela Gothic One/);
+        assert.match(bossType.hp, /Lanobe POP/);
+        if (!mobile) {
+          assert.ok(await qa(page, 'boss', 'Overheat'));
+          await qa(page, 'advance', .10);
+          const warning = page.locator('#battle-notice');
+          assert.match(await warning.textContent(), /OVERHEAT/);
+          assert.match(await warning.evaluate(el => getComputedStyle(el).fontFamily), /Dela Gothic One/);
+        }
         await qa(page, 'boss', 'hp', 0);
         const hold = await qa(page, 'advance', .58);
         assert.equal(hold.cutin.phase, 'hold');
